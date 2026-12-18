@@ -1,0 +1,2455 @@
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101014" />
+    <title>Wrapped · Games</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101014;
+        --paper: #1b1b22;
+        --dark: #13131a;
+        --edge: #33333e;
+        --fg: #fcfaf6;
+        --dim: #bcbac9;
+        --lime: #d4ff64;
+        --iris: #b69bff;
+        --pink: #ff90b8;
+        --mint: #63e6d4;
+        --gap: clamp(0.8rem, 1.45vw, 1.3rem);
+        --pad: clamp(1rem, 2.15vw, 2rem);
+        --display: "Inter Display", Inter, system-ui, sans-serif;
+        font:
+          100%/1.5 Inter,
+          system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      ol {
+        margin: 0;
+      }
+      body {
+        overflow-wrap: anywhere;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      .num,
+      .brand {
+        font: 780 1.15rem/1.13 var(--display);
+        letter-spacing: -0.028em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(2.45rem, 5.4vw, 4.75rem);
+        font-weight: 820;
+        letter-spacing: -0.027em;
+        line-height: 1.03;
+        word-spacing: 0.04em;
+      }
+      h2 {
+        font-size: clamp(1.45rem, 2vw, 1.77rem);
+      }
+      strong,
+      b {
+        font-weight: 720;
+      }
+      a,
+      button,
+      select,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button {
+        border: none;
+        padding: 0;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        text-align: inherit;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      a {
+        text-decoration: none;
+      }
+      :focus-visible,
+      .pick:has(select:focus-visible) {
+        outline: 3px solid white;
+        outline-offset: 3px;
+      }
+      main:focus {
+        outline: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      ::selection {
+        background: var(--lime);
+        color: #101014;
+      }
+      .skip:not(:focus) {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      .ico {
+        flex: none;
+        width: 1.24rem;
+        height: 1.24rem;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+      .wrap {
+        width: min(91%, 76rem);
+        margin: auto;
+        padding-bottom: 2rem;
+      }
+      header,
+      nav,
+      .line,
+      .tools,
+      footer,
+      .pills {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        justify-content: space-between;
+      }
+      header {
+        padding-top: clamp(1rem, 2vw, 1.7rem);
+        margin-bottom: 1.45rem;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        margin-right: auto;
+        font-size: 1.55rem;
+        font-weight: 850;
+        letter-spacing: -0.045em;
+      }
+      .brand em {
+        color: var(--iris);
+        font-weight: 550;
+        margin-left: 0.25em;
+      }
+      .brand .ico {
+        color: var(--lime);
+        width: 2.32rem;
+        height: 2.32rem;
+        margin-right: 0.44rem;
+      }
+      .pill,
+      .pick,
+      .search,
+      .round {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.52rem;
+        min-height: 2.75rem;
+        padding: 0.55rem 1rem;
+        background: var(--paper);
+        border: 1px solid #41404c;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border-radius: 3rem;
+        line-height: 1.3;
+      }
+      .pick {
+        position: relative;
+      }
+      .pick select {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        font-size: 1rem;
+      }
+      option {
+        background: var(--paper);
+        color: var(--fg);
+      }
+      .pick .ico:last-child {
+        width: 1rem;
+      }
+      .primary,
+      .pill[aria-pressed="true"] {
+        background: var(--lime);
+        color: var(--bg);
+        border-color: transparent;
+        font-weight: 750;
+      }
+      .round {
+        border: none;
+        background: #ffffff0e;
+        width: 2.75rem;
+        justify-content: center;
+        padding: 0;
+      }
+      .link {
+        color: var(--lime);
+        font-size: 0.88rem;
+        font-weight: 640;
+      }
+      nav {
+        justify-content: flex-start;
+        gap: clamp(1.15rem, 2.68vw, 2.48rem);
+        border-bottom: 1px solid var(--edge);
+        margin: 0.05rem 0 var(--gap);
+      }
+      nav button {
+        position: relative;
+        color: var(--dim);
+        font-weight: 560;
+        font-size: clamp(0.87rem, 1.16vw, 0.965rem);
+        padding: 0.93rem 0 1rem;
+      }
+      nav [aria-current] {
+        color: var(--lime);
+      }
+      nav [aria-current]:after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -1px;
+        background: currentColor;
+        height: 3px;
+        border-radius: 1rem;
+      }
+      #smallnav,
+      #bar {
+        display: none;
+      }
+      .story nav,
+      .story #smallnav,
+      .story #share {
+        display: none;
+      }
+      .story #bar {
+        display: block;
+        width: 100%;
+        height: 5px;
+        accent-color: var(--lime);
+        margin-bottom: var(--gap);
+      }
+      .steps {
+        margin: 1.45rem 0;
+      }
+      footer {
+        border-top: 1px solid var(--edge);
+        padding: 1rem 0;
+        font-size: 0.83rem;
+        justify-content: flex-start;
+        column-gap: 1.45rem;
+      }
+      footer,
+      small,
+      .note,
+      .lead {
+        color: var(--dim);
+      }
+      small,
+      .note {
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+      .lead {
+        max-width: 76ch;
+        text-wrap: pretty;
+      }
+      main,
+      .stack,
+      .cols,
+      .metrics,
+      .three,
+      .posters,
+      .split,
+      .gallery {
+        display: grid;
+        gap: var(--gap);
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+      }
+      .cols,
+      .split {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .box,
+      .metric,
+      dialog {
+        background: var(--paper);
+        border: 1px solid #ffffff0e;
+        border-radius: 1.3rem;
+        padding: var(--pad);
+      }
+      .box > .line:first-child {
+        margin: -0.35rem 0 0.65rem;
+      }
+      .intro {
+        display: grid;
+        gap: 0.78rem;
+        padding: 1rem 0 0.55rem;
+      }
+      .over {
+        font-size: 0.77rem;
+        letter-spacing: 0.13em;
+        line-height: 1.45;
+        text-transform: uppercase;
+        color: var(--lime);
+        font-weight: 750;
+      }
+      .num {
+        font-size: clamp(2rem, 3.15vw, 3rem);
+        font-weight: 830;
+        letter-spacing: -0.04em;
+      }
+      .metric {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 0.62rem;
+        position: relative;
+        padding: clamp(0.92rem, 1.59vw, 1.45rem);
+        overflow: hidden;
+        text-align: left;
+      }
+      .metric > span:first-child {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        font-size: 0.91rem;
+        font-weight: 550;
+      }
+      .metric .ico,
+      .color {
+        color: var(--c, var(--lime));
+      }
+      .metric .num {
+        position: relative;
+        z-index: 1;
+        width: max-content;
+        max-width: 100%;
+        text-shadow: 0 0 12px #1b1b22;
+      }
+      .metric .time {
+        font-size: clamp(1.5rem, 2.24vw, 2.25rem);
+        line-height: 1.52;
+      }
+      .spark {
+        width: 34%;
+        height: 2.65rem;
+        position: absolute;
+        bottom: 1.35rem;
+        right: 1rem;
+        color: var(--c);
+        overflow: visible;
+      }
+      .time + .spark {
+        width: 21%;
+      }
+      .hero,
+      .feature {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 55% 130% at 74% 46%, #9567f3, #5936a5 48%, transparent 94%),
+          linear-gradient(116deg, #28203f, #291955 53%, #4b2884);
+        border: 1px solid #ffffff12;
+        border-radius: 1.8rem;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 49% 51%;
+        align-items: center;
+        min-height: clamp(24rem, 34vw, 28.3rem);
+        padding: clamp(1.75rem, 3.6vw, 3.15rem);
+      }
+      .hero h1 {
+        font-weight: 850;
+        line-height: 0.98;
+        font-size: clamp(4rem, 6.84vw, 6rem);
+        margin: 0.18em 0 0.33em;
+        letter-spacing: -0.032em;
+      }
+      .hero h1 span {
+        position: relative;
+        display: inline-block;
+        color: var(--lime);
+      }
+      .hero h1 span svg {
+        position: absolute;
+        width: 105%;
+        left: -2%;
+        bottom: -0.19em;
+        height: 0.22em;
+        fill: currentColor;
+      }
+      .hero .over {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: var(--fg);
+      }
+      .hero .over:before {
+        content: "";
+        width: 2rem;
+        height: 2px;
+        background: var(--lime);
+      }
+      .waves {
+        position: absolute;
+        width: 84%;
+        height: 120%;
+        top: -3%;
+        right: -9%;
+        z-index: -1;
+        pointer-events: none;
+      }
+      .spot {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        max-width: 28rem;
+      }
+      .spot > .round {
+        background: var(--lime);
+        color: var(--bg);
+        flex: none;
+        width: 3.15rem;
+        height: 3.15rem;
+      }
+      .spot .round .ico {
+        width: 1.7rem;
+        height: 1.7rem;
+      }
+      .spot strong {
+        font-size: 1.08rem;
+        line-height: 1.25;
+      }
+      .spot small {
+        color: #e1d7fa;
+      }
+      .spot .words {
+        flex: 1;
+      }
+      .spot .tools {
+        gap: 0;
+        flex-wrap: nowrap;
+      }
+      .spot .tools button {
+        width: 2.25rem;
+      }
+      .art {
+        position: relative;
+        height: 100%;
+        min-height: 17rem;
+        display: grid;
+        place-items: center;
+      }
+      .case {
+        width: 43%;
+        aspect-ratio: 2/3;
+        position: absolute;
+        display: block;
+        left: 29%;
+        padding: 0;
+        transform: rotate(-7deg);
+        border: 2px solid #ece6ffbf;
+        border-radius: 5%;
+        box-shadow:
+          inset 5px 0 7px #000a,
+          0 16px 30px #14063499;
+        z-index: 3;
+        transition: transform 0.27s;
+      }
+      .case:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(115deg, #ffffff30, transparent 35%, transparent 66%, #ffffff19),
+          linear-gradient(90deg, #ffffff4a, transparent 2%, #05051755 3%, transparent 5%);
+        border-radius: inherit;
+      }
+      .case.side {
+        width: 35%;
+        left: 9%;
+        transform: rotate(-19deg) translateY(6%);
+        z-index: 1;
+      }
+      .case.back {
+        width: 37%;
+        left: 57%;
+        transform: rotate(14deg) translateY(1%);
+        z-index: 2;
+      }
+      .cover {
+        display: block;
+        width: 100%;
+        aspect-ratio: 2/3;
+        object-fit: cover;
+        border-radius: 0.54rem;
+        outline: 1px solid #ffffff1c;
+        outline-offset: -1px;
+        background: #2a243c;
+      }
+      .case .cover {
+        border-radius: 4%;
+      }
+      .blank {
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #675399, #28243c 60%, #422d6e);
+        font-weight: 850;
+        color: #ebe3ff;
+        letter-spacing: -0.04em;
+      }
+      .seal {
+        position: absolute;
+        left: 13%;
+        bottom: 0;
+        color: var(--bg);
+        background: var(--lime);
+        font: 800 clamp(0.7rem, 1vw, 1rem) / 1.05 var(--display);
+        width: 18%;
+        aspect-ratio: 1;
+        z-index: 4;
+        display: grid;
+        align-content: center;
+        text-align: center;
+        transform: rotate(-15deg);
+        pointer-events: none;
+      }
+      .seal b {
+        font-size: 2.4em;
+        letter-spacing: -0.06em;
+        font-weight: 920;
+      }
+      .star {
+        position: absolute;
+        z-index: 4;
+        color: var(--lime);
+        width: 10%;
+        aspect-ratio: 1;
+        pointer-events: none;
+      }
+      .star:nth-of-type(1) {
+        top: 10%;
+        left: -3%;
+      }
+      .star:nth-of-type(2) {
+        right: -1%;
+        top: 1%;
+        color: white;
+        width: 6%;
+      }
+      .star:nth-of-type(3) {
+        right: 2%;
+        bottom: -2%;
+        width: 8%;
+      }
+      .game,
+      .event {
+        padding: 0.75rem 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        text-align: left;
+        width: 100%;
+        border-bottom: 1px solid var(--edge);
+        justify-content: flex-start;
+      }
+      .game:last-child,
+      .event:last-child {
+        border: none;
+      }
+      .game .cover,
+      .event .cover {
+        width: 3.15rem;
+        flex: none;
+      }
+      .index {
+        color: var(--iris);
+        font: 760 1.23rem var(--display);
+        min-width: 1.5rem;
+      }
+      .words {
+        display: grid;
+        gap: 0.25rem;
+        justify-items: start;
+        flex: 1;
+        text-align: left;
+      }
+      .words strong {
+        line-height: 1.32;
+      }
+      .right {
+        text-align: right;
+        display: grid;
+        justify-items: end;
+        gap: 0.22rem;
+        flex: none;
+        font-size: 0.93rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .track {
+        background: #ffffff12;
+        border-radius: 1rem;
+        overflow: hidden;
+        display: flex;
+        min-height: 0.45rem;
+      }
+      .track i {
+        background: var(--c, var(--lime));
+        display: block;
+        min-height: inherit;
+      }
+      .game .track {
+        width: 100%;
+        height: 0.26rem;
+        margin-top: 0.23rem;
+        min-height: 0;
+      }
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.4rem;
+        margin-top: 0.9rem;
+        text-align: center;
+      }
+      .cal > small {
+        padding-bottom: 0.35rem;
+      }
+      .day,
+      .dot {
+        border-radius: 0.58rem;
+        background: #ffffff08;
+        min-height: 2.45rem;
+        font-size: 0.88rem;
+        font-variant-numeric: tabular-nums;
+        position: relative;
+      }
+      .day:disabled {
+        opacity: 0.55;
+      }
+      .lv1 {
+        background: #463967;
+      }
+      .lv2 {
+        background: #7852c4;
+      }
+      .lv3 {
+        background: #b49afa;
+        color: var(--bg);
+      }
+      .lv4 {
+        background: var(--lime);
+        color: var(--bg);
+        font-weight: 750;
+      }
+      .day.award:after {
+        content: "";
+        position: absolute;
+        bottom: 0.19rem;
+        width: 4px;
+        height: 4px;
+        background: currentColor;
+        border-radius: 100%;
+      }
+      .calhead {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .calhead h3 {
+        margin-right: auto;
+        text-transform: capitalize;
+      }
+      .box > p,
+      .box > h2,
+      .box > h3,
+      .box > .track,
+      .box > .num,
+      .box > .over {
+        margin-bottom: 0.8rem;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .cal + p,
+      .chart + p,
+      .pills + p {
+        margin-top: 1rem;
+      }
+      .pills {
+        justify-content: flex-start;
+        gap: 0.46rem;
+      }
+      .pills .pill {
+        font-size: 0.85rem;
+        min-height: 2.52rem;
+        padding: 0.5rem 0.88rem;
+      }
+      .search {
+        width: min(100%, 21rem);
+        font-size: 1rem;
+      }
+      .posters {
+        grid-template-columns: repeat(auto-fill, minmax(min(9.4rem, 42%), 1fr));
+      }
+      .tile {
+        display: grid;
+        justify-items: start;
+        text-align: left;
+        align-content: start;
+        gap: 0.32rem;
+        position: relative;
+      }
+      .tile strong {
+        line-height: 1.27;
+      }
+      .tile .cover {
+        margin-bottom: 0.35rem;
+        border-radius: 0.85rem;
+        font-size: 2rem;
+      }
+      .badge {
+        position: absolute;
+        top: 0.6rem;
+        left: 0.6rem;
+        background: #101014ed;
+        padding: 0.2rem 0.6rem;
+        font-size: 0.82rem;
+        border-radius: 2rem;
+        font-weight: 720;
+        color: var(--lime);
+      }
+      .chart {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin: 1.2rem 0 0.6rem;
+        align-items: end;
+      }
+      .chart button,
+      .chart > div {
+        display: grid;
+        gap: 0.5rem;
+        text-align: center;
+        justify-items: stretch;
+        justify-content: stretch;
+        font-size: 0.8rem;
+      }
+      .chart .column {
+        height: 9rem;
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 1px;
+        border-bottom: 1px solid #ffffff26;
+      }
+      .column i {
+        display: block;
+        border-radius: 0.32rem;
+        background: var(--c);
+      }
+      .chart [aria-pressed="true"] {
+        color: var(--lime);
+        font-weight: 750;
+      }
+      .key {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        font-size: 0.87rem;
+      }
+      .key:before {
+        content: "";
+        width: 0.7rem;
+        height: 0.7rem;
+        background: var(--c);
+        border-radius: 100%;
+      }
+      .heat {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.26rem;
+        margin-top: 0.75rem;
+      }
+      .dot {
+        min-height: 0;
+        aspect-ratio: 1.55;
+        border-radius: 0.32rem;
+      }
+      .heat .dot:disabled {
+        opacity: 1;
+      }
+      .hourly {
+        display: flex;
+        height: 8.5rem;
+        align-items: flex-end;
+        gap: 1%;
+        margin-top: 1rem;
+      }
+      .hourly i {
+        background: var(--c, var(--iris));
+        flex: 1;
+        border-radius: 0.28rem;
+        min-height: 2px;
+      }
+      .feature {
+        padding: clamp(1.3rem, 3vw, 2.8rem);
+      }
+      .feature {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        align-items: center;
+        gap: var(--gap);
+      }
+      .feature h2 {
+        font-size: clamp(2rem, 3.8vw, 3.65rem);
+        margin: 0.32em 0;
+      }
+      .feature .art {
+        min-height: clamp(15rem, 24vw, 23rem);
+      }
+      .feature .note {
+        color: #e5dffa;
+      }
+      .feature .link {
+        margin-top: 0.7rem;
+      }
+      .feature.crime {
+        background:
+          radial-gradient(ellipse at 78% 50%, #a54e66, transparent 60%),
+          linear-gradient(120deg, #2a1b30, #652343);
+      }
+      .stamp {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .stamp .ico {
+        color: var(--c, var(--lime));
+        width: 1.6rem;
+        height: 1.6rem;
+      }
+      .stamp strong {
+        flex: 1;
+      }
+      .gallery {
+        grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+      }
+      .award-card {
+        display: grid;
+        justify-items: start;
+        align-content: start;
+        gap: 0.55rem;
+        text-align: left;
+      }
+      .award-card .cover {
+        width: 3.7rem;
+      }
+      .award-card .over {
+        color: var(--pink);
+      }
+      .radar {
+        display: block;
+        width: min(100%, 29rem);
+        margin: auto;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1.7fr repeat(3, 1fr);
+        align-items: center;
+        gap: 0.6rem 0.35rem;
+        font-size: 0.92rem;
+        text-align: right;
+      }
+      .compare > *:nth-child(4n + 1) {
+        text-align: left;
+      }
+      .compare b {
+        color: var(--lime);
+      }
+      .preview {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: clamp(1rem, 4vw, 4rem);
+      }
+      canvas {
+        width: min(100%, 23rem);
+        border-radius: 1.2rem;
+        justify-self: end;
+        box-shadow: 0 0.8rem 2rem #0005;
+      }
+      .preview .stack {
+        justify-items: start;
+        max-width: 25rem;
+      }
+      .check {
+        display: flex;
+        gap: 0.65rem;
+        align-items: center;
+        min-height: 2.8rem;
+        cursor: pointer;
+      }
+      .check input {
+        flex: none;
+        accent-color: var(--lime);
+        width: 1.2rem;
+        height: 1.2rem;
+      }
+      details {
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--edge);
+      }
+      summary {
+        font-weight: 650;
+        color: var(--iris);
+      }
+      dialog {
+        width: min(92%, 42rem);
+        max-height: 86dvh;
+        color: var(--fg);
+        padding-block: 0 var(--pad);
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: #050509ce;
+        backdrop-filter: blur(4px);
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      .modalhead {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: var(--paper);
+        padding: 1rem 0 0.8rem;
+      }
+      .modalhead button {
+        flex: none;
+      }
+      .modalgame {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .modalgame > .cover {
+        width: 27%;
+      }
+      .modalgame .num {
+        font-size: clamp(1.7rem, 4vw, 2.4rem);
+      }
+      .modalgame p {
+        margin: 0.4rem 0;
+      }
+      .empty {
+        text-align: center;
+        color: var(--dim);
+        padding: 2rem;
+      }
+      @media (hover: hover) {
+        button:not(:disabled):hover,
+        .game:hover strong,
+        .tile:hover strong,
+        .event:hover strong {
+          color: var(--lime);
+        }
+        .primary:hover,
+        .pill[aria-pressed="true"]:hover,
+        .day:not(:disabled):hover,
+        .spot .round:hover {
+          color: var(--bg) !important;
+          background: #e7ffa6;
+        }
+        .metric:hover,
+        .pick:hover,
+        .pill:not(.primary, [aria-pressed="true"]):hover,
+        .award-card:hover {
+          background: #292832;
+        }
+        .case:hover {
+          transform: rotate(0) scale(1.05);
+          z-index: 5;
+        }
+        .tile:hover .cover,
+        .dot:not(:disabled):hover {
+          outline: 2px solid var(--lime);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        main > *,
+        .case .cover {
+          animation: enter 0.34s ease-out backwards;
+        }
+        .column i,
+        .track i {
+          animation: grow 0.43s ease-out;
+          transform-origin: bottom left;
+        }
+        @keyframes enter {
+          from {
+            opacity: 0;
+            translate: 0 0.52rem;
+          }
+        }
+        @keyframes grow {
+          from {
+            scale: 1 0.1;
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @media (max-width: 65rem) {
+        .hero {
+          min-height: 22rem;
+          padding: 2rem;
+        }
+        .hero h1 {
+          font-size: 6.9vw;
+        }
+        .spot .words strong {
+          font-size: 0.95rem;
+        }
+        .metric .spark {
+          width: 28%;
+          right: 0.8rem;
+        }
+        .time + .spark {
+          display: none;
+        }
+        .game {
+          gap: 0.67rem;
+        }
+        .game .cover {
+          width: 2.72rem;
+        }
+      }
+      @media (max-width: 56rem) {
+        .wrap {
+          width: 93%;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .metric .time {
+          line-height: 1.3;
+        }
+        .time + .spark {
+          display: block;
+          width: 22%;
+        }
+        .cols,
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .three {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        nav {
+          display: none;
+        }
+        #smallnav {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: var(--gap);
+          padding: 0.8rem 1rem;
+          border-radius: 1rem;
+        }
+        header {
+          margin-bottom: 1rem;
+        }
+        .brand {
+          font-size: 1.35rem;
+        }
+        .pill,
+        .pick {
+          padding: 0.54rem 0.84rem;
+        }
+        .hero {
+          min-height: 20rem;
+          padding: 1.6rem;
+        }
+        .hero .over {
+          font-size: 0.69rem;
+        }
+        .spot {
+          gap: 0.55rem;
+        }
+        .spot .tools button {
+          width: 1.9rem;
+        }
+        .spot > .round {
+          width: 2.65rem;
+          height: 2.65rem;
+        }
+        .seal {
+          bottom: 8%;
+        }
+        .chart {
+          gap: 0.3rem;
+        }
+      }
+      @media (max-width: 46rem) {
+        .brand {
+          width: 100%;
+        }
+        header {
+          gap: 0.5rem;
+        }
+        header > .pill,
+        header > .pick {
+          flex: 1 auto;
+          font-size: 0.84rem;
+        }
+        .hero,
+        .feature,
+        .preview {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          text-align: center;
+          padding: 1.65rem 1rem 1rem;
+        }
+        .hero .over,
+        .spot {
+          justify-content: center;
+        }
+        .hero h1 {
+          font-size: clamp(3rem, 12.35vw, 5.1rem);
+          margin: 0.25em auto 0.43em;
+        }
+        .spot {
+          margin: auto;
+          max-width: 24rem;
+        }
+        .art,
+        .feature .art {
+          width: min(100%, 26rem);
+          margin: auto;
+          min-height: 0;
+          aspect-ratio: 1.28;
+        }
+        .seal {
+          bottom: 9%;
+        }
+        .waves {
+          width: 145%;
+          top: 27%;
+          right: -15%;
+          height: 85%;
+        }
+        .star:nth-of-type(1) {
+          left: 0;
+        }
+        .preview {
+          justify-items: center;
+        }
+        canvas {
+          justify-self: center;
+          width: min(90%, 20rem);
+        }
+        .preview .stack {
+          justify-items: center;
+          text-align: center;
+        }
+        .feature,
+        .hero {
+          border-radius: 1.3rem;
+        }
+        .chart {
+          gap: 0.22rem;
+        }
+        .chart button,
+        .chart > div {
+          font-size: 0.73rem;
+        }
+        .chart .column {
+          height: 6.8rem;
+        }
+        .three {
+          grid-template-columns: 1fr;
+        }
+        .game .right {
+          font-size: 0.85rem;
+        }
+        .day {
+          min-height: 2.16rem;
+        }
+        .dot {
+          aspect-ratio: 2.3;
+        }
+        .pills .pill {
+          font-size: 0.81rem;
+          padding: 0.47rem 0.76rem;
+        }
+      }
+      @media (max-width: 33rem) {
+        .metric {
+          gap: 0.4rem;
+          padding: 0.78rem;
+        }
+        .metric > span:first-child {
+          gap: 0.35rem;
+          font-size: 0.79rem;
+        }
+        .metric .spark {
+          height: 1.6rem;
+          bottom: 1rem;
+        }
+        .metric .time {
+          font-size: clamp(1.14rem, 5vw, 1.5rem);
+        }
+        .metric .time + .spark {
+          display: none;
+        }
+        .metric .num:not(.time) {
+          font-size: 1.78rem;
+        }
+        .game {
+          gap: 0.53rem;
+        }
+        .game .cover {
+          width: 2.38rem;
+        }
+        .game .index {
+          font-size: 0.9rem;
+          min-width: 1.17rem;
+        }
+        .game strong,
+        .event strong {
+          font-size: 0.9rem;
+        }
+        .game small,
+        .event small {
+          font-size: 0.8rem;
+        }
+        .box,
+        .metric {
+          border-radius: 1rem;
+        }
+        .chart button,
+        .chart > div {
+          font-size: 0.65rem;
+        }
+        .cal {
+          gap: 0.27rem;
+        }
+        .pills {
+          gap: 0.32rem;
+        }
+        .search {
+          width: 100%;
+        }
+        .compare {
+          font-size: 0.8rem;
+        }
+        header > .pill,
+        header > .pick {
+          padding: 0.54rem 0.62rem;
+          gap: 0.3rem;
+        }
+        .steps .pill {
+          padding: 0.5rem 0.78rem;
+          font-size: 0.8rem;
+        }
+      }
+      @media (max-width: 25rem) {
+        #share span {
+          display: none;
+        }
+        .metric .ico {
+          width: 1rem;
+        }
+        .spot > .round,
+        .game .index {
+          display: none;
+        }
+        .spot {
+          padding: 0 0.3rem;
+        }
+        .pill,
+        .pick {
+          font-size: 0.8rem;
+        }
+        .chart button,
+        .chart > div {
+          font-size: 0.59rem;
+        }
+        .steps .pill {
+          padding: 0.42rem 0.53rem;
+        }
+        .pills .pill {
+          padding: 0.42rem 0.6rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap">
+      <header>
+        <button class="brand" data-page="Overview" aria-label="Wrapped Games · Home"></button>
+        <label class="pick" id="period"></label>
+        <button class="pill" id="story" aria-pressed="false"></button>
+        <button class="pill primary" id="share" data-page="Share card" aria-label="Share card"></button>
+      </header>
+      <nav aria-label="Chapters"></nav>
+      <label class="pick" id="smallnav"></label>
+      <progress id="bar" aria-label="Story progress"></progress>
+      <main id="main" tabindex="-1"></main>
+      <div class="line steps"></div>
+      <footer></footer>
+    </div>
+    <dialog aria-labelledby="modalTitle">
+      <div class="modalhead">
+        <h2 id="modalTitle"></h2>
+        <button class="round" aria-label="Close" id="close"></button>
+      </div>
+      <div id="inside" class="stack"></div>
+    </dialog>
+    <script id="data" type="application/json">
+      __DATA__
+    </script>
+    <script>
+      "use strict";
+      const data = JSON.parse(document.querySelector("#data").textContent);
+      document.querySelector("#data").remove();
+      const $ = (s) => document.querySelector(s),
+        main = $("main"),
+        modal = $("dialog");
+      const safe = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const icons = {
+        pad: "M7 5h10q3 0 4 5l1.4 7q.3 4-3.2 2.4L15 16H9l-4.2 3.4Q1 21 1.6 17L3 10Q4 5 7 5Z M6 10.7h5 M8.5 8.2v5 M15.4 11.8h.25 M18 9.3h.25",
+        cal: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m-5 3h1",
+        story: "M8 3H4v4m12-4h4v4M4 17v4h4m8 0h4v-4M10 8l6 4-6 4Z",
+        share: "M12 15V3M7 8l5-5 5 5M4 12v7q0 2 2 2h12q2 0 2-2v-7",
+        right: "M4 12h16m-7-7 7 7-7 7",
+        left: "M20 12H4m7-7-7 7 7 7",
+        down: "m6 9 6 6 6-6",
+        close: "m6 6 12 12M18 6 6 18",
+        time: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
+        trophy: "M7 4h10v6a5 5 0 1 1-10 0ZM7 6H3q0 7 5 6m9-6h4q0 7-5 6m-4 3v5m-4 1h8",
+        fire: "M13 2c0 6-7 6-4 12-2-1-3-2-3-4-6 7 0 12 6 12 7 0 12-8 1-20Z",
+        next: "m6 6 8 6-8 6ZM18 6v12",
+        prev: "M18 6l-8 6 8 6ZM6 6v12",
+        plus: "M5 12h14M12 5v14",
+        save: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+        star: "m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z",
+        list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+        grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+      };
+      const icon = (k) =>
+        `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`;
+      const colors = { Steam: "#b69bff", Heroic: "#ff90b8", Lutris: "#63e6d4" },
+        sources = Object.keys(colors),
+        lime = "#d4ff64";
+      const months =
+        "January February March April May June July August September October November December".split(
+          " ",
+        );
+      const weekdays = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" ");
+      const pad = (n) => String(n).padStart(2, "0"),
+        num = (n) => n.toLocaleString("en-US"),
+        countLabel = (n, word, plural = word + "s") => `${num(n)} ${n === 1 ? word : plural}`,
+        sum = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
+      const range = (n) => Array.from({ length: n }, (_, i) => i),
+        maxIndex = (a) => a.indexOf(Math.max(...a));
+      const iso = (y, m, d = 1) => `${y}-${pad(m + 1)}-${pad(d)}`,
+        dateOf = (s) => new Date(`${s.slice(0, 10)}T12:00:00`);
+      const pretty = (s, long = false) =>
+        s
+          ? dateOf(s).toLocaleDateString("en-US", {
+              day: "numeric",
+              month: long ? "long" : "short",
+              ...(long ? { year: "numeric" } : {}),
+            })
+          : "Undated";
+      const time = (s) => {
+        let t = Math.round(s / 60);
+        return t >= 60
+          ? `${Math.floor(t / 60)} h ${pad(t % 60)} min`
+          : t
+            ? `${t} min`
+            : s
+              ? `${Math.round(s)} s`
+              : "0 min";
+      };
+      const percent = (s, n) =>
+        n && s ? ((100 * s) / n < 1 ? "<1%" : `${Math.round((100 * s) / n)}%`) : "0%";
+      const norm = (s) =>
+        s
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]/gu, "");
+      const pages = [
+        "Overview",
+        "Games",
+        "Monthly",
+        "Habits",
+        "Achievements",
+        "Stories",
+        "Platforms",
+        "Sources",
+        "Share card",
+      ];
+      const years = [...new Set(data.games.flatMap((g) => Object.keys(g.years)))].sort().reverse();
+      const earlier = years.includes(data.year) ? data.year : years[0] || "";
+      let year = earlier,
+        page = 0,
+        source = "",
+        story = false,
+        spot = 0,
+        month = 0,
+        calendar = "",
+        query = "",
+        awardQuery = "",
+        view = "List",
+        card = "Overview",
+        scope = "All";
+      let list,
+        rank,
+        total,
+        awards,
+        days,
+        logs,
+        stats,
+        series,
+        official,
+        allDates,
+        monthly,
+        monthTotal,
+        historyYear;
+      const adjust = new Set();
+      data.games.forEach((g, i) => (g.i = i));
+      const inPeriod = (d) => !!d && (!year || d.startsWith(year));
+      const cases = (g) => (g.source === "Lutris" ? "Installed" : "First played");
+      const reason = (g) => (g.replay?.includes(year) ? "Steam Replay" : g.reason);
+      const pick = (a, value, label, ic) =>
+        `${icon(ic)}<span>${safe(a.find((x) => x[0] === value)?.[1])}</span>${icon("down")}<select aria-label="${label}">${a.map(([k, v]) => `<option value="${safe(k)}" ${k === value ? "selected" : ""}>${safe(v)}</option>`).join("")}</select>`;
+      const pills = (opts, chosen, field) =>
+        `<div class="pills">${opts.map((k) => `<button class="pill" data-${field}="${safe(k)}" aria-pressed="${chosen === k}">${safe(k)}</button>`).join("")}</div>`;
+      const heading = (label, title, text = "") =>
+        `<div class="intro"><p class="over">${safe(label)}</p><h1>${safe(title)}</h1>${text ? `<p class="lead">${safe(text)}</p>` : ""}</div>`;
+      const more = (p, label) =>
+        `<button class="link" data-page="${p}">${label} ${icon("right")}</button>`;
+      const box = (title, text) => `<section class="box"><h2>${safe(title)}</h2>${text}</section>`;
+      const key = (s) => `<span class="key" style="--c:${colors[s]}">${s}</span>`;
+      const cover = (g) =>
+        g.cover
+          ? `<img class="cover" src="${g.cover}" alt="">`
+          : `<span class="cover blank" aria-hidden="true">${safe(g.title.slice(0, 2).toUpperCase())}</span>`;
+      const track = (v, t, c) =>
+        `<div class="track" aria-hidden="true"><i style="--c:${c};width:${(100 * v) / (t || 1)}%"></i></div>`;
+      const empty = (label) => `<p class="empty">${safe(label)}</p>`;
+      const trophyCount = (g) => g.awards.filter((a) => inPeriod(a[0])).length;
+      const gameTime = (g) => (year ? g.years[year] || (adjust.has(g.i) ? g.total : 0) : g.total);
+      const parts = (g) => g.parts || [g];
+      const sessions = (g) =>
+        sum(parts(g), (x) => sum(Object.entries(x.counts), ([m, n]) => (inPeriod(m) ? n : 0)));
+      const byTime = (a, b) => b.s - a.s || a.title.localeCompare(b.title);
+      const combine = (rows) => {
+        const map = new Map();
+        for (const g of rows) {
+          const k = norm(g.title) || g.title;
+          if (!map.has(k)) map.set(k, { ...g, parts: [], s: 0 });
+          const x = map.get(k);
+          x.parts.push(g);
+          x.s += g.s;
+          if (!x.cover) x.cover = g.cover;
+        }
+        return [...map.values()].sort(byTime);
+      };
+      function compute(reset = false) {
+        list = data.games.map((g) => ({ ...g, s: gameTime(g) }));
+        rank = combine(list.filter((g) => g.s));
+        total = sum(rank, (g) => g.s);
+        official = data.replay[year];
+
+        series = sources.flatMap((source) => {
+          const items = list
+            .filter((g) => g.s && g.source === source)
+            .sort(byTime)
+            .slice(0, 3);
+          if (!items.length) return [];
+          const s = sum(items, (g) => g.s),
+            share = percent(s, total);
+          const title = items[0].title;
+          const text =
+            items.length === 1
+              ? `Your only timed title here accounted for ${share} of your playtime.`
+              : `Your top ${items.length} on ${source} took up ${share} of your playtime across all libraries.`;
+          return [{ name: source, title, text, items }];
+        });
+        days = new Map();
+        awards = [];
+        logs = [];
+        function event(d, g, label, kind, stamp = "", secs = 0) {
+          if (!inPeriod(d)) return;
+          d = d.slice(0, 10);
+          if (!days.has(d)) days.set(d, []);
+          days.get(d).push({ g, label, kind, stamp, secs });
+        }
+        for (const g of list) {
+          const seen = new Set();
+          for (const [stamp, s] of g.logs)
+            if (inPeriod(stamp)) {
+              logs.push({ g, stamp, s });
+              seen.add(stamp.slice(0, 10));
+              event(stamp, g, "Session started · " + time(s), "log", stamp, s);
+            }
+          if (g.first) event(g.first, g, cases(g), g.source === "Lutris" ? "install" : "first");
+          for (const d of g.marks)
+            if (!seen.has(d) && g.first !== d) {
+              event(d, g, "First play this month · Replay", "mark");
+              seen.add(d);
+            }
+          if (g.last && !seen.has(g.last) && g.last !== g.first)
+            event(g.last, g, "Last recorded play", "last");
+          for (const [stamp, label, rarity] of g.awards)
+            if (inPeriod(stamp)) {
+              awards.push({ g, stamp, label, rarity });
+              event(stamp, g, label, "award", stamp);
+            }
+          if (g.complete) event(g.complete, g, "Achievement set complete", "complete");
+        }
+        awards.sort((a, b) => b.stamp.localeCompare(a.stamp));
+        logs.sort((a, b) => a.stamp.localeCompare(b.stamp));
+        allDates = [...days.keys()].sort();
+        historyYear = year || allDates.at(-1)?.slice(0, 4) || data.year;
+        monthly = range(12).map((m) =>
+          list
+            .map((g) => ({ ...g, s: g.months[iso(historyYear, m).slice(0, 7)] || 0 }))
+            .filter((g) => g.s)
+            .sort(byTime),
+        );
+        monthTotal = monthly.map((rows) => sum(rows, (g) => g.s));
+        stats = sources.map((source) => {
+          const rows = list.filter((g) => g.source === source && g.s).sort(byTime);
+          return {
+            source,
+            rows,
+            s: sum(rows, (g) => g.s),
+            count: sum(rows, sessions),
+            awards: awards.filter((a) => a.g.source === source).length,
+          };
+        });
+        if (reset) {
+          calendar = allDates.at(-1)?.slice(0, 7) || historyYear + "-01";
+          month = maxIndex(monthTotal);
+          spot = 0;
+          card = "Overview";
+          source = "";
+          scope = "All";
+          query = awardQuery = "";
+        }
+      }
+      function waves() {
+        return `<svg class="waves" viewBox="0 0 830 440" preserveAspectRatio="none" aria-hidden="true">${range(
+          32,
+        )
+          .map(
+            (i) =>
+              `<path d="M0 ${455 + i * 4} C300 ${450 + i * 4} 170 ${-160 + i * 8} 830 ${95 + i * 7}" fill="none" stroke="#e4d5ff" stroke-width=".85" opacity=".21"/>`,
+          )
+          .join("")}</svg>`;
+      }
+      function art(items, n) {
+        if (!items.length) return "";
+        const shape = range(40)
+          .map(
+            (j) =>
+              `${50 + (j % 2 ? 45 : 50) * Math.sin((j * Math.PI) / 20)}% ${50 + (j % 2 ? 45 : 50) * Math.cos((j * Math.PI) / 20)}%`,
+          )
+          .join(",");
+        return `<div class="art">${items
+          .slice(0, 3)
+          .map(
+            (g, i) =>
+              `<button class="case ${["", "side", "back"][i]}" data-game="${g.i}" aria-label="${safe(g.title)}">${cover(g)}</button>`,
+          )
+          .join(
+            "",
+          )}${n ? `<div class="seal" style="clip-path:polygon(${shape})">TOP<b>${pad(n)}</b></div>` : ""}${range(
+          3,
+        )
+          .map(
+            () =>
+              '<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 0Q53 46 100 50Q54 54 50 100Q46 54 0 50Q46 46 50 0"/></svg>',
+          )
+          .join("")}</div>`;
+      }
+      function hero() {
+        let g = rank[spot],
+          fan = rank.slice(spot).concat(rank.slice(0, spot));
+        return `<section class="hero">${waves()}<div><p class="over">${year ? "Season " + year : "All time"} · ${countLabel(stats.filter((a) => a.s).length, "library", "libraries")}</p>
+ <h1>Your games<br><span>${year || "so far"}<svg aria-hidden="true" viewBox="0 0 230 26" preserveAspectRatio="none"><path d="M0 20Q88 -1 226 2L220 5L230 9Q109 10 6 25Z"/></svg></span></h1>
+ ${
+   g
+     ? `<div class="spot"><button class="round" data-game="${g.i}" aria-label="Game details">${icon("pad")}</button><button class="words" data-game="${g.i}" aria-live="polite"><strong>${safe(g.title)}</strong><small>${parts(
+         g,
+       )
+         .map((x) => x.source)
+         .join(
+           " + ",
+         )} · ${time(g.s)} · ${safe(percent(g.s, total))}</small></button><div class="tools"><button data-spot="-1" aria-label="Previous game">${icon("prev")}</button><button data-spot="1" aria-label="Next game">${icon("next")}</button></div></div>`
+     : ""
+ }
+ </div>${art(fan, spot + 1)}</section>`;
+      }
+      function spark(values, line) {
+        const peak = Math.max(...values, 1),
+          p = values.map((n, i) => [i * 8 + 3, 36 - (33 * n) / peak]);
+        return `<svg class="spark" aria-hidden="true" viewBox="0 0 94 40" preserveAspectRatio="none">${line ? `<polygon points="3,39 ${p.join(" ")} 91,39" fill="currentColor" opacity=".15"/><polyline points="${p.join(" ")}" stroke="currentColor" stroke-width="1.8" fill="none"/>` : p.map(([x, y]) => `<rect x="${x}" y="${y}" height="${39 - y}" width="4.5" fill="currentColor" rx="2"/>`).join("")}</svg>`;
+      }
+      function metric(i, k, v, p, c, a) {
+        return `<button class="metric" data-page="${p}" style="--c:${c}"><span>${icon(i)}${safe(k)}</span><span class="num ${i === "time" ? "time" : ""}">${safe(v)}</span>${a ? spark(a, i === "time" || i === "cal") : ""}</button>`;
+      }
+      function metrics() {
+        const countByMonth = (dates) =>
+          range(12).map(
+            (m) => dates.filter((d) => d.startsWith(iso(historyYear, m).slice(0, 7))).length,
+          );
+        return `<div class="metrics">${metric(
+          "pad",
+          "Games played",
+          rank.length,
+          "Games",
+          lime,
+          monthly.map((x) => x.length),
+        )}${metric("time", "Est. playtime", time(total), "Monthly", colors.Steam, monthTotal)}${metric("trophy", "Achievements", num(awards.length), "Achievements", colors.Heroic, countByMonth(awards.map((a) => a.stamp)))}${metric("cal", "Active days", allDates.length, "Habits", colors.Lutris, countByMonth(allDates))}</div>`;
+      }
+      function gameRow(g, i, base = total, sub = "") {
+        const desc =
+          sub ||
+          parts(g)
+            .map((x) => x.source)
+            .join(" + ") +
+            (g.demo ? " · Demo" : "") +
+            (g.new?.includes(year) ? " · Debut" : "");
+        return `<button class="game" data-game="${g.i}">${i >= 0 ? `<span class="index">${pad(i + 1)}</span>` : ""}${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${safe(desc)}</small>${track(g.s, base, colors[g.source])}</span><span class="right"><b>${time(g.s)}</b><small>${safe(percent(g.s, base))}</small></span></button>`;
+      }
+      function dateGrid(ym, mini = false) {
+        const [y, m] = ym.split("-").map(Number),
+          length = new Date(y, m, 0).getDate(),
+          skip = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+        return `<div class="${mini ? "heat" : "cal"}">${mini ? "" : weekdays.map((d) => `<small>${d.slice(0, 3)}</small>`).join("")}${range(
+          length,
+        )
+          .map((i) => {
+            const d = ym + "-" + pad(i + 1),
+              ev = days.get(d) || [],
+              n = ev.length,
+              t = `${pretty(d, true)} · ${n} records`;
+            return `<button class="${mini ? "dot" : "day"} lv${n > 7 ? 4 : n > 3 ? 3 : n > 1 ? 2 : n} ${ev.some((e) => e.kind === "award") ? "award" : ""}" ${!n ? "disabled" : ""} style="${i ? "" : `grid-column:${skip + 1}`}" data-day="${d}" aria-label="${t}" title="${t}">${mini ? "" : i + 1}</button>`;
+          })
+          .join("")}</div>`;
+      }
+      function calendarBox() {
+        const [y, m] = calendar.split("-").map(Number),
+          lower = year ? year + "-01" : allDates[0]?.slice(0, 7),
+          upper = year ? year + "-12" : allDates.at(-1)?.slice(0, 7);
+        return `<div class="calhead"><h3>${months[m - 1]} ${y}</h3>${[-1, 1].map((n) => `<button class="round" data-cal="${n}" aria-label="${n < 0 ? "Previous" : "Next"} month" ${(n < 0 ? calendar <= lower : calendar >= upper) ? "disabled" : ""}>${icon(n < 0 ? "left" : "right")}</button>`).join("")}</div>${dateGrid(calendar)}<p class="note">Pick a colored day for sessions, installs and achievements. A dot marks an achievement.</p>`;
+      }
+      function overview() {
+        return `<div id="hero">${hero()}</div>${metrics()}<div class="cols">
+ <section class="box"><div class="line"><h2>Your top 5</h2>${more("Games", "Full ranking")}</div>${rank
+   .slice(0, 5)
+   .map((g, i) => gameRow(g, i))
+   .join("")}</section>
+ <section class="box"><div class="line"><h2>Your activity</h2>${more("Habits", "Full year")}</div><div id="calendar">${calendarBox()}</div></section></div>
+ <div class="line"><p class="note">Totals include estimates from Heroic and Lutris. Monthly charts only include time we can place in a specific month.</p>${more("Sources", "How it works")}</div>`;
+      }
+      function filtered() {
+        const games = combine(list.filter((g) => g.s && (!source || g.source === source))),
+          base = sum(games, (g) => g.s);
+        const shown = games.filter(
+          (g) =>
+            norm(g.title).includes(norm(query)) &&
+            (scope === "All" || (scope === "Demos" ? g.demo : g.new?.includes(year) && !g.demo)),
+        );
+        return (
+          `<p class="note" role="status">${shown.length} of ${games.length} titles · ${time(sum(shown, (g) => g.s))} · Share of ${source || "total time"}.</p>` +
+          (shown.length
+            ? view === "List"
+              ? `<div class="box">${shown.map((g) => gameRow(g, games.indexOf(g), base)).join("")}</div>`
+              : `<div class="posters">${shown.map((g) => `<button class="tile" data-game="${g.i}">${cover(g)}<span class="badge">#${games.indexOf(g) + 1}</span><strong>${safe(g.title)}</strong><small>${time(g.s)} · ${safe(percent(g.s, base))}</small></button>`).join("")}</div>`
+            : empty("No games match these filters."))
+        );
+      }
+      function gamesPage() {
+        return (
+          heading(
+            "Library · " + (year || "all time"),
+            "Your most played games",
+            "Open any game to see play dates, recorded sessions and achievements.",
+          ) +
+          `<div class="line">${pills(["All", ...sources], source || "All", "source")}<input class="search" type="search" id="query" placeholder="Search games…" aria-label="Search games" value="${safe(query)}"></div>
+ <div class="line">${official ? pills(["All", "First played on Steam", "Demos"], scope, "scope") : "<span></span>"}${pills(["List", "Covers"], view, "view")}</div><div class="stack" id="results">${filtered()}</div>`
+        );
+      }
+      function chart(rows, interactive = true) {
+        const peak = Math.max(1, ...rows.map((r) => sum(r, (g) => g.s)));
+        return `<div class="chart">${rows
+          .map((r, m) => {
+            const attr = `title="${months[m]} · ${time(sum(r, (g) => g.s))}"`;
+            return `${interactive ? `<button data-month="${m}" aria-pressed="${m === month}" ${attr}>` : `<div ${attr}>`}<div class="column">${sources
+              .map((s) => {
+                const t = sum(
+                  r.filter((g) => g.source === s),
+                  (g) => g.s,
+                );
+                return t
+                  ? `<i style="height:${(100 * t) / peak}%;min-height:2px;--c:${colors[s]}"></i>`
+                  : "";
+              })
+              .join(
+                "",
+              )}</div><span>${months[m].slice(0, 3)}</span>${interactive ? "</button>" : "</div>"}`;
+          })
+          .join("")}</div>`;
+      }
+      function monthDetail() {
+        const ym = iso(historyYear, month).slice(0, 7),
+          rows = combine(monthly[month]),
+          s = monthTotal[month];
+        const local = list.filter(
+          (g) => g.source !== "Steam" && [g.first, g.last].some((x) => x.startsWith(ym)),
+        );
+        const events = local
+          .map(
+            (g) =>
+              `<button class="event" data-game="${g.i}">${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${g.source} · ${[g.first.startsWith(ym) ? cases(g) + ": " + pretty(g.first) : "", g.last.startsWith(ym) ? "Last played: " + pretty(g.last) : ""].filter(Boolean).join(" · ")}</small></span></button>`,
+          )
+          .join("");
+        return `<div class="cols"><section class="box"><p class="over">${months[month]} · ${time(s)}</p><h2>${rows.length ? `${rows.length} ${rows.length === 1 ? "title" : "titles"} with playtime` : "No timed games"}</h2>${rows.map((g, i) => gameRow(g, i, s)).join("")}</section>
+ <div class="stack">${box(`${months[month][0].toUpperCase() + months[month].slice(1)} ${historyYear}`, `<p class="note">${awards.filter((a) => a.stamp.startsWith(ym)).length} achievements · ${allDates.filter((d) => d.startsWith(ym)).length} active days</p>${dateGrid(ym)}`)}${events ? box("On Heroic and Lutris", events) : ""}</div></div>`;
+      }
+      function timeline() {
+        const peak = maxIndex(monthTotal),
+          rest = (year ? total : sum(list, (g) => g.years[historyYear] || 0)) - sum(monthTotal);
+        return (
+          heading(
+            "Monthly · " + historyYear,
+            monthTotal[peak] ? `${months[peak]} led with ${time(monthTotal[peak])}` : "No monthly playtime available",
+            monthTotal[peak]
+              ? `This month has the most recorded playtime. ${rest > 0 ? time(rest) + " more can only be assigned to the year." : ""} ${year ? "" : "The chart shows the latest year with records."}`
+              : "The records do not show how much time you played in individual months. The calendar still shows any dated activity.",
+          ) +
+          `<section class="box"><div class="line"><h2>Your year in hours</h2><div class="tools">${sources.map(key).join("")}</div></div>${chart(monthly)}<p class="note">Pick a month. Replay groups playtime by UTC. Your calendar and session times use local time.</p></section><div id="monthDetail">${monthDetail()}</div>`
+        );
+      }
+      function habits() {
+        const hours = range(24).map((h) => logs.filter((e) => +e.stamp.slice(11, 13) === h).length);
+        const week = range(7).map(
+          (w) => logs.filter((e) => (dateOf(e.stamp).getDay() + 6) % 7 === w).length,
+        );
+        const longest = [...logs].sort((a, b) => b.s - a.s)[0],
+          peak = maxIndex(hours),
+          best = maxIndex(week);
+        const dates = allDates.filter((d) => days.get(d).some((e) => e.kind !== "install"));
+        if (!dates.length)
+          return heading("Habits · " + (year || "all time"), "No dated activity",
+            "Streaks need play dates or achievement unlocks. Session start times also reveal your busiest hours.");
+        let streak = 0,
+          start = "",
+          run = 0;
+        dates.forEach((d, i) => {
+          run = i && dateOf(d) - dateOf(dates[i - 1]) < 90000000 ? run + 1 : 1;
+          if (run > streak) {
+            streak = run;
+            start = dates[i - run + 1];
+          }
+        });
+        const peakDay = dates.reduce(
+          (a, b) => (!a || days.get(a).length < days.get(b).length ? b : a),
+          "",
+        );
+        return (
+          heading(
+            "Habits · " + (year || "all time"),
+            logs.length ? `See you at ${pad(peak)}:00` : "Your gaming days",
+            logs.length
+              ? `Between ${pad(peak)}:00 and ${pad(peak)}:59 you started ${countLabel(hours[peak], "session")}. Your busiest day was ${weekdays[best]}.`
+              : "Every highlighted day has a story.",
+          ) +
+          (longest
+            ? `<div class="cols">${box("When did you start playing?", `<div class="hourly">${hours.map((v, h) => `<i title="${pad(h)} h · ${v} sessions" style="--c:${h === peak ? lime : colors.Steam};height:${(100 * v) / hours[peak]}%"></i>`).join("")}</div><div class="line note"><span>00 h</span><span>06 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div><p class="note" style="margin-top:1rem">Based on ${logs.length} sessions with local start times, from ${pretty(logs[0].stamp, true)} to ${pretty(logs.at(-1).stamp, true)}. Open games can include idle time.</p>`)}
+ ${box("Your week", week.map((v, i) => `<div style="display:grid;grid-template-columns:5rem 1fr 2.2rem;align-items:center;gap:.7rem;margin:.53rem 0" class="note">${weekdays[i]}${track(v, week[best], i === best ? lime : colors.Lutris)}<b>${v}</b></div>`).join(""))}</div>`
+            : "") +
+          `<div class="three">${longest ? box("Longest session", `<p class="num color">${time(longest.s)}</p><button class="words" data-day="${longest.stamp.slice(0, 10)}"><strong>${safe(longest.g.title)}</strong><small>${pretty(longest.stamp, true)} · ${longest.stamp.slice(11, 16)}</small></button>`) : ""}
+ ${box("Recorded streak", `<p class="num color" style="--c:${colors.Heroic}">${countLabel(streak, "day")}</p><p class="note">Starting ${pretty(start, true)}. Based on dated plays and achievements. Excludes installs.</p>`)}
+ ${peakDay ? box("Most activity", `<p class="num color" style="--c:${colors.Lutris}">${pretty(peakDay)}</p><button class="link" data-day="${peakDay}">${days.get(peakDay).length} records ${icon("right")}</button>`) : ""}</div>` +
+          `<div class="line"><h2>Calendar · ${historyYear}</h2><p class="note">Monday to Sunday. Brighter dates have more records.</p></div><div class="three">${months
+            .map((name, m) => {
+              const ym = iso(historyYear, m).slice(0, 7);
+              return box(
+                name[0].toUpperCase() + name.slice(1),
+                `<p class="note">${allDates.filter((d) => d.startsWith(ym)).length} active days</p>${dateGrid(ym, true)}`,
+              );
+            })
+            .join("")}</div>`
+        );
+      }
+      function awardRow(a) {
+        return `<button class="event" data-day="${a.stamp.slice(0, 10)}">${cover(a.g)}<span class="words"><strong>${safe(a.label)}</strong><small>${safe(a.g.title)} · ${pretty(a.stamp, true)} · ${a.stamp.slice(11, 16)}</small></span>${Number(a.rarity) > 0 ? `<small>${safe(a.rarity)}%</small>` : icon("trophy")}</button>`;
+      }
+      function awardList(limit = 30) {
+        const entries = awards.filter((a) => norm(a.g.title + " " + a.label).includes(norm(awardQuery)));
+        return `<p class="note" role="status">${num(entries.length)} results · Open an achievement to see its day.</p>${entries.slice(0, limit).map(awardRow).join("")}${entries.length > limit ? `<button class="link" data-more="${limit + 50}">Show more ${icon("down")}</button>` : ""}`;
+      }
+      function trophies() {
+        const titles = new Set(awards.map((a) => a.g.i)),
+          counts = new Map();
+        for (const a of awards) {
+          const d = a.stamp.slice(0, 10);
+          counts.set(d, (counts.get(d) || 0) + 1);
+        }
+        const top = [...counts].sort((a, b) => b[1] - a[1])[0],
+          champ = [...titles].map((i) => list[i]).sort((a, b) => trophyCount(b) - trophyCount(a))[0];
+        const sets = list
+          .filter((g) => inPeriod(g.complete))
+          .sort((a, b) => a.complete.localeCompare(b.complete));
+        return (
+          heading(
+            `Achievements · ${countLabel(titles.size, "title")}`,
+            `${countLabel(awards.length, "achievement")} unlocked`,
+            top
+              ? `On ${pretty(top[0], true)} you earned ${top[1]} achievements. ${champ.title} led the way with ${trophyCount(champ)}.`
+              : "No dated achievements for this period.",
+          ) +
+          (sets.length
+            ? `<h2>Completed Steam sets</h2><div class="three">${sets.map((g) => `<button class="box event" data-game="${g.i}">${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${pretty(g.complete, true)}</small></span><span class="color">${icon("trophy")}</span></button>`).join("")}</div>`
+            : "") +
+          `<div class="cols"><section class="box"><div class="line"><h2>By game</h2>${official ? `<span class="note">${official.awards.total_rare_achievements} rare in Steam Replay</span>` : ""}</div>
+ ${[...titles]
+   .map((i) => list[i])
+   .sort((a, b) => trophyCount(b) - trophyCount(a))
+   .map(
+     (g) =>
+       `<button class="event" data-game="${g.i}">${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${g.source} ${g.store || ""}</small></span><b class="color">${trophyCount(g)}</b></button>`,
+   )
+   .join("")}
+ </section><section class="box"><h2>Achievement diary</h2><input id="awardQuery" class="search" type="search" placeholder="Search by game or achievement…" aria-label="Search by game or achievement" value="${safe(awardQuery)}"><div id="awardList" style="margin-top:1rem">${awardList()}</div></section></div>`
+        );
+      }
+      function stories() {
+        const newcomer = list.filter((g) => g.new?.includes(year) && g.s && !g.demo).sort(byTime)[0];
+        const comeback = list
+          .filter((g) => g.s && g.first && g.first.slice(0, 4) < year && g.source === "Steam")
+          .sort((a, b) => a.first.localeCompare(b.first))[0];
+        return (
+          heading(
+            "Stories · " + (year || "all time"),
+            "Library highlights",
+            "Your favorites from each launcher, ready to share.",
+          ) +
+          series
+            .map((a, i) => {
+              const s = sum(a.items, (g) => g.s),
+                n = sum(a.items, trophyCount);
+              return `<section class="feature ${i % 2 ? "" : "crime"}">${waves()}<div><p class="over">${safe(a.name)} · ${year || "All time"}</p>
+   <h2>${safe(a.title)}</h2><p>${safe(a.text)}</p><p class="note" style="margin-top:.8rem">${time(s)} estimated · ${countLabel(a.items.length, "title")}${n ? " · " + countLabel(n, "dated achievement") : ""}</p>
+   <button class="link" data-card="${safe(a.name)}">Create card ${icon("share")}</button></div>${art(a.items)}</section>`;
+            })
+            .join("") +
+          `<div class="cols">${newcomer ? box("Your biggest discovery", `<p class="note">Your most played new Steam game in ${year}.</p>${gameRow(newcomer, -1, total, "First played: " + pretty(newcomer.first, true))}`) : ""}
+ ${comeback ? box("An old favorite", `<p class="note">The earliest first play among your returning Steam games.</p>${gameRow(comeback, -1, total, "Since " + pretty(comeback.first, true))}`) : ""}</div>` +
+          (!series.length && !newcomer && !comeback
+            ? box(
+                "The podium",
+                rank
+                  .slice(0, 3)
+                  .map((g, i) => gameRow(g, i))
+                  .join(""),
+              )
+            : "")
+        );
+      }
+      function radar(tags) {
+        const pos = (i, r) => [
+          180 + Math.sin((i * Math.PI) / 3) * r,
+          149 - Math.cos((i * Math.PI) / 3) * r,
+        ];
+        const pts = (r) =>
+          range(6)
+            .map((i) => pos(i, r))
+            .join(" ");
+        return `<svg class="radar" viewBox="0 0 360 300" role="img" aria-label="Your top six Steam tags">${[24, 48, 72, 96].map((r) => `<polygon points="${pts(r)}" stroke="#595368" fill="none"/>`).join("")}
+ ${tags
+   .slice(0, 6)
+   .map((t, i) => `<path d="M180 149 L${pos(i, 96)}" stroke="#595368"/>`)
+   .join("")}
+ <polygon stroke="${lime}" stroke-width="2.5" fill="#d4ff642b" points="${tags
+   .slice(0, 6)
+   .map(([s, v], i) => pos(i, (94 * v) / tags[0][1]))
+   .join(" ")}"/>
+ ${tags
+   .slice(0, 6)
+   .map(([s, v], i) => {
+     const [cx, cy] = pos(i, (94 * v) / tags[0][1]),
+       [x, y] = pos(i, 127),
+       text = String(s),
+       j = text.indexOf(" ");
+     return `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${lime}"/><text text-anchor="middle" x="${x}" y="${y}" fill="#fcfaf6" font-size="11.5" font-weight="600">${safe(j > 0 ? text.slice(0, j) : text)}${j > 0 ? `<tspan x="${x}" dy="14">${safe(text.slice(j + 1))}</tspan>` : ""}</text>`;
+   })
+   .join("")}</svg>`;
+      }
+      function steamPanel() {
+        if (!official) return "";
+        const r = official,
+          t = r.totals,
+          b = r.social,
+          prev = r.previous,
+          gs = list.filter((g) => g.replay?.includes(year)),
+          normal = gs.filter((g) => !g.demo);
+        const compare = [
+          ["Games", normal.length, prev.games_played, b.games_played_avg],
+          ["Achievements", r.awards.total_achievements, prev.unlocked_achievements, b.achievements_avg],
+          ["Streak (days)", r.streak, prev.longest_streak, b.game_streak_avg],
+        ];
+        const devices = [
+          ["Linux", "linux"],
+          ["Windows", "windows"],
+          ["Mac", "macos"],
+          ["Steam Deck", "deck"],
+          ["VR", "vr"],
+          ["Controller", "controller"],
+        ].filter(([n, k]) => t[k + "_sessions"]);
+        const era = [
+          ["This year", (g) => g.release.slice(0, 4) === year],
+          [
+            "Previous 7 years",
+            (g) => +g.release.slice(0, 4) < +year && +g.release.slice(0, 4) >= +year - 7,
+          ],
+          ["Older", (g) => +g.release.slice(0, 4) < +year - 7],
+        ];
+        return `<div class="intro"><p class="over">Steam only · ${year === "2026" ? "Jan 1 – Dec 14 UTC" : year}</p><h2>Your Steam Replay</h2>
+ <p class="lead">${time(t.total_playtime_seconds)} across ${t.total_sessions} sessions · ${normal.length} games, ${normal.filter((g) => g.new.includes(year)).length} new to you and ${gs.length - normal.length} demos. These hours are already part of your overview.</p></div>
+ <div class="cols"><div class="stack">${box("You and the community", `<div class="compare"><small>Steam</small><small>${year}</small><small>${+year - 1}</small><small>Median</small>${compare.map(([label, n, last, avg]) => `<span>${label}</span><b>${n}</b><span>${last}</span><span>${avg}</span>`).join("")}</div><details><summary>${r.streak} days in a row from ${pretty(r.start)}</summary><p class="note">${r.streakGames.map((id) => safe(list.find((g) => g.source === "Steam" && g.id === id)?.title || id)).join(" · ")}</p></details>`)}
+ ${box("How you played", devices.map(([name, k]) => `<div class="line"><strong>${name}</strong><small>${t[k + "_sessions"]} sessions · ${(t[k + "_playtime_percentagex100"] / 100).toLocaleString("en-US")}%</small></div>${track(t[k + "_playtime_percentagex100"], 10000, colors.Steam)}`).join("") + '<p class="note">Device and OS figures can overlap.</p>')}
+ ${box(
+   "Where you stand",
+   `<p class="note">Percentage of players you surpassed in each Replay category.</p>${[
+     ["Games", b.games_played_pct],
+     ["Achievements", b.achievements_pct],
+     ["Streak", b.game_streak_pct],
+   ]
+     .map(
+       ([k, n]) =>
+         `<div class="line"><span>${k}</span><b>${n}%</b></div>${track(n, 100, colors.Lutris)}`,
+     )
+     .join("")}`,
+ )}</div>
+ <div class="stack">${box("Your Steam profile", radar(r.tags) + '<p class="note">Relative weights of your top Replay tags.</p>')}
+ ${box(
+   "Beyond playtime",
+   `<p>${b.workshop_subscriptions} Workshop subscriptions · ${b.badges_earned} badges · ${b.friends_added} friends added · ${b.screenshots_shared} ${b.screenshots_shared === 1 ? "shared screenshot" : "shared screenshots"}</p><h3>By release date</h3>` +
+     era
+       .map(
+         ([k, test]) =>
+           `<div class="line"><span>${k}</span><strong>${safe(
+             percent(
+               sum(
+                 gs.filter((g) => g.release && test(g)),
+                 (g) => g.s,
+               ),
+               sum(
+                 gs.filter((g) => g.release),
+                 (g) => g.s,
+               ),
+             ),
+           )}</strong></div>`,
+       )
+       .join(""),
+ )}</div></div>`;
+      }
+      function platforms() {
+        const outside = sum(
+          stats.filter((a) => a.source !== "Steam"),
+          (a) => a.s,
+        );
+        return (
+          heading(
+            "Platforms · " + (year || "all time"),
+            `${time(outside)} outside Steam`,
+            `Heroic, Heronite and Lutris account for ${percent(outside, total)} of your time. Matching titles are grouped in the ranking.`,
+          ) +
+          `<div class="track" style="min-height:1.15rem">${stats.map((a) => `<i style="--c:${colors[a.source]};width:${(100 * a.s) / (total || 1)}%"></i>`).join("")}</div>
+ <div class="three">${stats.map((a) => `<section class="box"><p>${key(a.source)} · ${safe(percent(a.s, total))}</p><p class="num">${time(a.s)}</p><p class="note">${a.rows.length} titles with playtime · ${a.awards ? a.awards + " dated achievements" : "no achievement data"}${a.count ? " · " + a.count + " recorded sessions" : ""}</p>${a.rows[0] ? gameRow(a.rows[0], -1, a.s, "Your number one") : ""}<button data-library="${a.source}" class="link">View library ${icon("right")}</button></section>`).join("")}</div>${steamPanel()}`
+        );
+      }
+      function sourcesPage() {
+        const candidates = list.filter(
+          (g) => g.source === "Heroic" && !g.first && !g.last && !g.imported && g.total,
+        );
+        const untimed = list.filter(
+          (g) => year && !g.s && [g.first, g.last, ...g.awards.map((a) => a[0])].some(inPeriod),
+        );
+        const gaps = list.filter(
+          (g) => year && g.s && g.s > sum(Object.entries(g.months), ([m, s]) => (inPeriod(m) ? s : 0)),
+        );
+        return (
+          heading(
+            "Sources and settings",
+            "How we count playtime",
+            `Generated on ${pretty(data.date, true)}. The report runs offline and contains your private history. Share a card to show just the highlights.`,
+          ) +
+          (data.missing.length ? box("Unavailable sources", safe(data.missing.join(", "))) : "") +
+          `<div class="cols"><div class="stack">${box("Steam", `<p>${official ? `Your imported Replay contributes ${time(official.totals.total_playtime_seconds)} and ${official.totals.total_sessions} sessions${year === "2026" ? " through December 14 UTC" : ""}. Local records add other titles and later sessions. Overlapping Replay time is counted once.` : "All-time totals use Steam account counters. Without Replay, annual totals use completed local sessions."}</p><p class="note">Calendar dates come from Replay and local files. Gaps in session logs can affect streaks. Achievements use unlock dates. Demos count as titles.</p>`)}
+ ${box("Heroic + Heronite", `<p>For each Epic or GOG game we take the larger lifetime counter. Heroic time goes into a year or month when both dates fall within it. If the first play is missing, a dated achievement in the same month as the last play can supply an estimate.</p><p class="note">Heronite session time overlaps with launcher counters. We use the larger amount, never their sum.</p>`)}
+ ${box("Lutris", `<p>The installation date and last played date give a rough window. Reinstalls and imported playtime can make it inaccurate.</p><p class="note">Games spanning several months only contribute measured sessions to the monthly charts. Heronite sessions are part of the Lutris total.</p>`)}</div>
+ <div class="stack">${year ? box("Adjustments for " + year, `<p class="note">Select a game if you played all its hours in ${year}. Selections reset on reload or year change.</p>${candidates.map((g) => `<label class="check"><input type="checkbox" data-adjust="${g.i}" ${adjust.has(g.i) ? "checked" : ""}>${safe(g.title)} · ${time(g.total)}</label>`).join("")}<p class="color" role="status">Total: ${time(total)}</p>`) : ""}
+ ${gaps.length ? box("Time without a month", gaps.map((g) => `<button class="event" data-game="${g.i}">${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${time(g.s - sum(Object.entries(g.months), ([m, s]) => (inPeriod(m) ? s : 0)))} unassigned · ${g.source}</small></span></button>`).join("")) : ""}
+ ${untimed.length ? box("Activity without annual playtime", untimed.map((g) => `<button class="event" data-game="${g.i}">${cover(g)}<span class="words"><strong>${safe(g.title)}</strong><small>${g.source} · ${time(g.total)} all time</small></span></button>`).join("")) : ""}
+ ${box("Reading the calendar", '<p>Colored dates mark a session, first or last play, installation or achievement. A blank day means no record was found. Sessions crossing midnight appear on their start date.</p><p class="note">In the all-time view, monthly charts use the last year with recorded activity.</p>')}</div></div>`
+        );
+      }
+      function openDialog(title, html) {
+        $("#modalTitle").textContent = title;
+        $("#inside").innerHTML = html;
+        if (!modal.open) modal.showModal();
+        modal.scrollTop = 0;
+        $("#close").focus({ preventScroll: true });
+      }
+      function showDay(d) {
+        const events = [...(days.get(d) || [])].sort((a, b) => a.stamp.localeCompare(b.stamp));
+        openDialog(
+          pretty(d, true),
+          `<p class="note">${new Set(events.map((e) => e.g.i)).size} titles · ${events.length} records · Local time</p><div>${events.map((e) => `<button class="event" data-game="${e.g.i}">${cover(e.g)}<span class="words"><strong>${safe(e.label)}</strong><small>${safe(e.g.title)} · ${e.g.source}</small></span><span class="right">${e.stamp.slice(11, 16)}<span style="color:${colors[e.g.source]}">${icon(e.kind === "award" || e.kind === "complete" ? "trophy" : e.kind === "install" ? "save" : "pad")}</span></span></button>`).join("")}</div>`,
+        );
+      }
+      function showGame(i) {
+        const g = list[i],
+          related = list.filter((x) => x.i !== i && norm(x.title) === norm(g.title));
+        const wins = awards.filter((a) => a.g.i === i),
+          records = logs.filter((e) => e.g.i === i).reverse(),
+          n = sessions(g);
+        const rows = monthly.map((r) => r.filter((x) => x.i === i));
+        const dateInfo = [
+          [cases(g), g.first],
+          ["First dated achievement", g.awards[0]?.[0]],
+          ["Last played", g.last],
+          ["Set complete", g.complete],
+        ];
+        openDialog(
+          g.title,
+          `<div class="modalgame">${cover(g)}<div>${key(g.source)} ${g.store || ""}<p class="num">${g.s ? time(g.s) : "No annual playtime"}</p><p>${year || "All time"} ${n ? " · " + n + " recorded sessions" : ""}</p><small>${year ? `All time: ${time(g.total)} · ` : ""}${safe(adjust.has(i) ? "Manually assigned" : year ? reason(g) : "Lifetime counter")}${g.imported ? " · Heronite" : ""}</small></div></div>
+ ${related.map((x) => `<button class="link" data-game="${x.i}">Also on ${x.source} · ${x.s ? time(x.s) : "no time this period"} ${icon("right")}</button>`).join("")}
+ <div>${dateInfo
+   .filter(([k, d]) => d)
+   .map(
+     ([k, d]) =>
+       `<div class="line"><span>${k}</span>${days.has(d.slice(0, 10)) ? `<button class="link" data-day="${d.slice(0, 10)}">${pretty(d, true)}</button>` : `<small>${pretty(d, true)}</small>`}</div>`,
+   )
+   .join("")}</div>
+ ${
+   rows.some((r) => r.length)
+     ? `<div><h3>Playtime by month · ${historyYear}</h3>${chart(rows, false)}<p class="note">${rows
+         .map((r, m) => (r.length ? months[m] + ": " + time(r[0].s) : ""))
+         .filter(Boolean)
+         .join(" · ")}</p></div>`
+     : ""
+ }
+ ${records.length ? `<details><summary>${records.length} sessions with local timestamps</summary>${records.map((e) => `<button class="event" data-day="${e.stamp.slice(0, 10)}"><span class="words">${pretty(e.stamp, true)} · ${e.stamp.slice(11, 16)}</span><b>${time(e.s)}</b></button>`).join("")}</details>` : ""}
+ ${wins.length ? `<div><h3>${wins.length} dated achievements</h3>${wins.map(awardRow).join("")}</div>` : ""}`,
+        );
+      }
+      function sharePage() {
+        const choices = ["Overview", ...series.map((s) => s.name)];
+        return `<div class="preview"><canvas width="1080" height="1920" role="img" aria-label="Card preview: ${safe(card)}"></canvas>
+ <div class="stack"><p class="over">Share card · ${year || "All time"}</p><h1>One to keep.</h1>
+ <p>Choose a card. Your download includes only what you see in the preview.</p>${pills(choices, card, "card")}
+ <button class="pill primary" id="download" disabled>${icon("save")} Download PNG</button><small id="status" role="status">Preparing image…</small></div></div>`;
+      }
+      async function draw() {
+        const canvas = $("canvas"),
+          c = canvas.getContext("2d"),
+          arc = series.find((s) => s.name === card);
+        const items = arc ? arc.items : rank.slice(0, 5);
+        const images = await Promise.all(
+          items.map(async (g) => {
+            if (!g.cover) return null;
+            const pic = new Image();
+            pic.src = g.cover;
+            try {
+              await pic.decode();
+              return pic;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (!canvas.isConnected) return;
+        const ink = "#fcfaf6",
+          dim = "#d1cbe2",
+          accent = arc ? colors.Heroic : lime;
+        function rect(x, y, w, h, r, color) {
+          c.fillStyle = color;
+          c.beginPath();
+          c.roundRect(x, y, w, h, r);
+          c.fill();
+        }
+        function text(t, x, y, size, color = ink, max = 930, weight = 800) {
+          c.fillStyle = color;
+          c.textAlign = "left";
+          do {
+            c.font = `${weight} ${size}px "Inter Display",Inter,sans-serif`;
+            size--;
+          } while (c.measureText(t).width > max && size > 23);
+          c.fillText(t, x, y, max);
+        }
+        function image(i, x, y, w, angle = 0) {
+          if (!items[i]) return;
+          const h = w * 1.5;
+          c.save();
+          c.translate(x, y);
+          c.rotate(angle);
+          c.translate(-w / 2, -h / 2);
+          c.shadowColor = "#0807188f";
+          c.shadowBlur = 30;
+          c.shadowOffsetY = 19;
+          rect(-3, -3, w + 6, h + 6, w * 0.05, "#e3dcff");
+          c.shadowColor = "transparent";
+          rect(0, 0, w, h, w * 0.05, "#423763");
+          c.clip();
+          if (images[i]) c.drawImage(images[i], 0, 0, w, h);
+          else text(items[i].title.slice(0, 2), w * 0.2, h * 0.58, w * 0.45);
+          c.restore();
+        }
+        const bg = c.createRadialGradient(632, 557, 30, 632, 557, 1020);
+        bg.addColorStop(0, arc ? "#a63859" : "#8958f2");
+        bg.addColorStop(0.54, arc ? "#441a33" : "#3f2379");
+        bg.addColorStop(1, "#13131a");
+        rect(0, 0, 1080, 1920, 0, bg);
+        c.strokeStyle = "#ffffff29";
+        c.lineWidth = 1.5;
+        for (let j = 0; j < 35; j++) {
+          c.beginPath();
+          c.moveTo(-20, 750 + j * 9);
+          c.bezierCurveTo(370, 790 + j * 10, 570, 110 + j * 9, 1100, 284 + j * 11);
+          c.stroke();
+        }
+        text("Wrapped", 70, 105, 57);
+        text("Games", 329, 105, 57, colors.Steam, 300, 570);
+        text(year || "All time", 800, 105, 47, accent, 210);
+        text(
+          arc ? arc.name : year ? "Your year in games" : "Your games so far",
+          65,
+          250,
+          117,
+          ink,
+          940,
+          900,
+        );
+        image(1, 272, 570, 265, -0.21);
+        image(2, 808, 570, 265, 0.21);
+        image(0, 540, 559, 335, -0.075);
+        text(time(arc ? sum(items, (g) => g.s) : total), 65, 962, 106, accent, 595, 870);
+        text("ESTIMATED PLAYTIME", 70, 1019, 33, dim);
+        text((arc ? items.length : rank.length) + " titles", 712, 917, 58, ink, 310);
+        const wins = arc ? sum(items, trophyCount) : awards.length;
+        text(wins ? num(wins) + " achievements" : "Playtime", 712, 989, 49, ink, 310);
+        text(arc ? "TOP GAMES" : `TOP ${items.length}`, 70, 1137, 38, accent);
+        items.forEach((g, i) => {
+          let y = 1228 + i * 116;
+          rect(63, y - 67, 952, 102, 23, "#ffffff0d");
+          text(pad(i + 1), 89, y, 40, accent);
+          image(i, 193, y - 16, 51);
+          text(g.title, 245, y, 43, ink, 494);
+          text(time(g.s), 776, y, 37, ink, 216, 660);
+        });
+        if (arc) {
+          text(arc.name, 72, 1642, 70, accent);
+          text(arc.text, 72, 1720, 42, ink, 940, 600);
+          text("Wrapped Games", 72, 1850, 37, dim, 940, 600);
+        } else {
+          let x = 70;
+          stats.forEach(({ source, s }, i) => {
+            const w = (940 * s) / (total || 1);
+            if (w > 6) rect(x, 1752, w - 5, 12, 6, colors[source]);
+            x += w;
+            text(
+              source === "Heroic" ? "Heroic + Heronite" : source,
+              70 + i * 317,
+              1822,
+              35,
+              colors[source],
+              300,
+            );
+            text(time(s), 70 + i * 317, 1871, 40, ink, 300);
+          });
+        }
+        const png = canvas.toDataURL("image/png");
+        $("#status").textContent = "Portrait PNG · 1080 × 1920 px";
+        $("#download").disabled = false;
+        $("#download").onclick = () => {
+          const a = document.createElement("a");
+          a.href = png;
+          a.download = `Wrapped Games - ${year || "All time"} - ${card}.png`;
+          document.body.append(a);
+          a.click();
+          a.remove();
+        };
+      }
+      const screens = [
+        overview,
+        gamesPage,
+        timeline,
+        habits,
+        trophies,
+        stories,
+        platforms,
+        sourcesPage,
+        sharePage,
+      ];
+      function render(top = false) {
+        $("#period").innerHTML = pick(
+          [...years.map((y) => [y, y]), ["", "All time"]],
+          year,
+          "Period",
+          "cal",
+        );
+        $("nav").innerHTML = pages
+          .slice(0, -1)
+          .map(
+            (p, i) =>
+              `<button data-page="${p}" ${i === page ? 'aria-current="page"' : ""}>${p}</button>`,
+          )
+          .join("");
+        $("#smallnav").innerHTML = pick(
+          pages.map((p) => [p, p]),
+          pages[page],
+          "Chapter",
+          "list",
+        );
+        $("#story").innerHTML = icon(story ? "close" : "story") + (story ? "Exit story" : "Story mode");
+        $("#story").setAttribute("aria-pressed", story);
+        document.body.classList.toggle("story", story);
+        $("#bar").max = pages.length;
+        $("#bar").value = page + 1;
+        main.innerHTML = screens[page]();
+        $(".steps").innerHTML =
+          `<button class="pill" data-step="-1" ${page === 0 ? "disabled" : ""}>${icon("left")} Previous</button><span class="note">${page + 1} / ${pages.length}</span><button class="pill" data-step="1">${page === pages.length - 1 ? "Home" : "Next"} ${icon("right")}</button>`;
+        document.title = `${pages[page]} · Wrapped Games ${year || "All time"}`;
+        if (page === 8) draw();
+        if (top) {
+          main.focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+        }
+      }
+      function go(p) {
+        page = pages.indexOf(p);
+        render(true);
+      }
+      function step(n) {
+        page = (page + n + pages.length) % pages.length;
+        render(true);
+      }
+      function toggleStory() {
+        story = !story;
+        if (story) document.documentElement.requestFullscreen?.().catch(() => {});
+        else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        render(true);
+      }
+      function refreshFilters() {
+        const pos = document.activeElement?.dataset || {};
+        main.innerHTML = gamesPage();
+        for (const k of ["view", "source", "scope"])
+          if (pos[k]) $(`[data-${k}][aria-pressed=true]`)?.focus({ preventScroll: true });
+      }
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const d = btn.dataset;
+        if (d.page) go(d.page);
+        else if (d.step) step(+d.step);
+        else if (d.spot) {
+          spot = (spot + Number(d.spot) + Math.min(rank.length, 10)) % Math.min(rank.length, 10);
+          $("#hero").innerHTML = hero();
+          $(`[data-spot="${d.spot}"]`).focus({ preventScroll: true });
+        } else if (d.game !== undefined) showGame(+d.game);
+        else if (d.day) showDay(d.day);
+        else if (d.cal) {
+          const [y, m] = calendar.split("-").map(Number),
+            next = new Date(y, m - 1 + Number(d.cal), 1);
+          calendar = iso(next.getFullYear(), next.getMonth()).slice(0, 7);
+          $("#calendar").innerHTML = calendarBox();
+          $(`[data-cal="${d.cal}"]`).focus({ preventScroll: true });
+        } else if (d.source) {
+          source = d.source === "All" ? "" : d.source;
+          scope = "All";
+          refreshFilters();
+        } else if (d.view) {
+          view = d.view;
+          refreshFilters();
+        } else if (d.scope) {
+          scope = d.scope;
+          refreshFilters();
+        } else if (d.library) {
+          source = d.library;
+          query = "";
+          scope = "All";
+          go("Games");
+        } else if (d.more) {
+          $("#awardList").innerHTML = awardList(+d.more);
+        } else if (d.month !== undefined) {
+          month = +d.month;
+          document
+            .querySelectorAll("[data-month]")
+            .forEach((b) => b.setAttribute("aria-pressed", +b.dataset.month === month));
+          $("#monthDetail").innerHTML = monthDetail();
+        } else if (d.card) {
+          card = d.card;
+          go("Share card");
+          $(`[data-card][aria-pressed=true]`)?.focus({ preventScroll: true });
+        }
+      });
+      document.addEventListener("change", (e) => {
+        if (e.target.closest("#period")) {
+          year = e.target.value;
+          adjust.clear();
+          compute(true);
+          render();
+          $("#period select").focus({ preventScroll: true });
+        } else if (e.target.closest("#smallnav")) go(e.target.value);
+        else if ("adjust" in e.target.dataset) {
+          const i = +e.target.dataset.adjust;
+          if (e.target.checked) adjust.add(i);
+          else adjust.delete(i);
+          compute();
+          render();
+          $(`[data-adjust="${i}"]`).focus({ preventScroll: true });
+        }
+      });
+      main.addEventListener("input", (e) => {
+        if (e.target.id === "query") {
+          query = e.target.value;
+          $("#results").innerHTML = filtered();
+        }
+        if (e.target.id === "awardQuery") {
+          awardQuery = e.target.value;
+          $("#awardList").innerHTML = awardList();
+        }
+      });
+      $("#share").innerHTML = icon("share") + "<span>Share card</span>";
+      $(".brand").innerHTML = icon("pad") + "Wrapped <em>Games</em>";
+      $("#close").innerHTML = icon("close");
+      $("#close").onclick = () => modal.close();
+      modal.onclick = (e) => {
+        if (e.target !== modal) return;
+        const r = modal.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+          modal.close();
+      };
+      $("#story").onclick = toggleStory;
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && story) {
+          story = false;
+          render();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (
+          modal.open ||
+          !story ||
+          e.target.matches("select,input,textarea") ||
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey
+        )
+          return;
+        if (e.key === "Escape") {
+          toggleStory();
+          return;
+        }
+        if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+          e.preventDefault();
+          step(e.key === "ArrowLeft" ? -1 : 1);
+        }
+      });
+      let touch;
+      main.addEventListener(
+        "touchstart",
+        (e) => {
+          touch = story && e.touches.length === 1 ? e.touches[0] : null;
+        },
+        { passive: true },
+      );
+      main.addEventListener(
+        "touchend",
+        (e) => {
+          if (!touch || !story) return;
+          const t = e.changedTouches[0],
+            dx = t.clientX - touch.clientX,
+            dy = t.clientY - touch.clientY;
+          if (Math.abs(dx) > 75 && Math.abs(dy) < 50) step(dx < 0 ? 1 : -1);
+          touch = null;
+        },
+        { passive: true },
+      );
+      $("footer").innerHTML =
+        `<span>Wrapped Games · ${pretty(data.date, true)}</span><span>Offline</span>${more("Sources", "Sources and settings")}`;
+      compute(true);
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+"""Build an offline gaming recap from Steam, Heroic, Heronite and Lutris."""
+
+import argparse
+import base64
+from collections import Counter, defaultdict
+from contextlib import closing
+from datetime import date, datetime, timedelta, timezone
+import hashlib
+from io import BytesIO
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sqlite3
+import struct
+import subprocess
+import sys
+import tempfile
+import webbrowser
+
+import vdf
+from PIL import Image, ImageOps
+
+
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+RESOURCES = DATA / "wrapped-games"
+HERONITE = DATA / "heronite"
+MARKER = "<!-- wrapped-games: local report -->"
+OUTPUT = "Wrapped - Games.html"
+
+
+def warn(message):
+    print(f"Warning: {message}", file=sys.stderr)
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError) as error:
+        warn(f"{path.name}: {error}")
+        return {}
+
+
+def seconds(value, unit=1):
+    try:
+        result = float(value) * unit
+        return round(result) if math.isfinite(result) and result > 0 else 0
+    except (ValueError, TypeError):
+        return 0
+
+
+def local(value):
+    if value:
+        try:
+            if isinstance(value, str) and "-" in value:
+                return datetime.fromisoformat(value).astimezone().replace(tzinfo=None)
+            if int(value) > 0:
+                return datetime.fromtimestamp(int(value))
+        except (ValueError, TypeError, OverflowError, OSError):
+            pass
+    return None
+
+
+def day(value):
+    stamp = local(value)
+    return stamp.date().isoformat() if stamp else ""
+
+
+def poster(paths):
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            with Image.open(path) as original:
+                image = ImageOps.fit(original.convert("RGB"), (342, 513), Image.Resampling.LANCZOS)
+                buf = BytesIO()
+                image.save(buf, "JPEG", quality=85, optimize=True)
+            return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        except (OSError, ValueError, Image.DecompressionBombError):
+            continue
+    return ""
+
+
+def game(source, key, title, total, covers, first="", last=""):
+    return dict(source=source, id=key, title=title.strip(), total=total, cover=poster(covers),
+                years=Counter(), months=Counter(), counts=Counter(), marks=[], logs=[],
+                awards=[], first=first, last=last, reason="")
+
+
+def log_months(item, records, limit):
+    """Split time at month boundaries; count each session where it started."""
+    raw = Counter()
+    for stamp, length in sorted(records):
+        item["counts"][stamp.strftime("%Y-%m")] += 1
+        end = stamp + timedelta(seconds=length)
+        while stamp < end:
+            boundary = (stamp.replace(day=1, hour=0, minute=0, second=0) + timedelta(days=32)).replace(day=1)
+            stop = min(boundary, end)
+            raw[stamp.strftime("%Y-%m")] += round((stop - stamp).total_seconds())
+            stamp = stop
+    scale = min(1, limit / max(1, raw.total()))
+    allocated = 0
+    for month, length in sorted(raw.items()):
+        delta = round((allocated + length) * scale) - round(allocated * scale)
+        item["months"][month] += delta
+        item["years"][month[:4]] += delta
+        allocated += length
+
+
+def add_estimate(item, estimate, records, start):
+    # Never spread an undated lifetime counter over several months.
+    log_months(item, records, item["total"])
+    item["logs"] = [[t.isoformat(), s] for t, s in sorted(records)]
+    end = item["last"]
+    if estimate and start and start <= end and start[:4] == end[:4]:
+        year = start[:4]
+        item["years"][year] = max(estimate, item["years"][year])
+        if start[:7] == end[:7]:
+            month = start[:7]
+            item["months"][month] = max(estimate, item["months"][month])
+
+
+def imports():
+    base = HERONITE / "local_library"
+    logs, trophies = defaultdict(list), defaultdict(dict)
+    for key, entries in read_json(base / "sessions.json").get("sessions", {}).items():
+        for entry in entries:
+            start = local(entry.get("startedAt"))
+            duration = seconds(entry.get("elapsedSeconds"))
+            if start and duration and entry.get("endedAt"):
+                logs[key].append((start.replace(microsecond=0), duration))
+    for store in ("legendary", "gog"):
+        for path in (base / "achievements" / store).glob("*.json"):
+            for group in read_json(path).get("sets", []):
+                for trophy in group.get("achievements", []):
+                    stamp = local(trophy.get("unlockedAt"))
+                    if stamp and trophy.get("unlocked"):
+                        trophies[path.stem][trophy["id"]] = [
+                            stamp.isoformat(), trophy["name"], trophy.get("rarity")]
+    cache = CONFIG / "heroic/store_cache/gog_achievements.json"
+    for key, entries in read_json(cache).items():
+        if isinstance(entries, list):
+            for trophy in entries:
+                stamp = local(trophy.get("date_unlocked"))
+                if stamp:
+                    trophies[key].setdefault(trophy["achievement_key"], [
+                        stamp.isoformat(), trophy["name"], trophy.get("rarity")])
+    return logs, trophies
+
+
+def heroic(logs, trophies):
+    root = CONFIG / "heroic"
+    times = read_json(root / "store/timestamp.json")
+    mirrors = read_json(HERONITE / "store/timestamp.json")
+    library = {}
+    for folder in (HERONITE, root):
+        for path in (folder / "store_cache").glob("*_library.json"):
+            data = read_json(path)
+            for entry in data.get("games") or data.get("library") or []:
+                library[str(entry["app_name"])] = entry
+    for key in sorted(times.keys() | mirrors.keys()):
+        meta = library.get(key, {})
+        if key.startswith(("lutris_", "steam_", "faugus_")) or meta.get("runner") == "steam":
+            continue
+        if key not in times and meta.get("runner") not in ("legendary", "gog"):
+            continue
+        play, mirror = times.get(key, {}), mirrors.get(key, {})
+        estimate = seconds(play.get("totalPlayed"), 60)
+        imported = seconds(mirror.get("totalPlayed"), 60)
+        total = max(estimate, imported)
+        if not total:
+            continue
+        art = hashlib.sha256((meta.get("art_cover") or "").encode()).hexdigest()
+        covers = [folder / "images-cache" / art for folder in (root, HERONITE)]
+        if Path(key).name == key:
+            covers.append(root / "icons" / (key + ".jpg"))
+        start = day(play.get("firstPlayed"))
+        last = day(play.get("lastPlayed"))
+        item = game("Heroic", key, meta.get("title") or f"Heroic #{key}", total, covers,
+                    start, last or day(mirror.get("lastPlayed")))
+        item["store"] = "GOG" if meta.get("runner") == "gog" else "Epic" if meta.get("runner") == "legendary" else ""
+        item["imported"] = imported > estimate
+        item["awards"] = sorted(trophies[key].values())
+        records = logs[key]
+        item["reason"] = "Heroic dates"
+        if not start and last and item["awards"]:
+            # A dated achievement is an estimate, not a recorded first launch.
+            first_award = item["awards"][0][0][:10]
+            if first_award[:7] == last[:7] and first_award <= last:
+                start = first_award
+                item["reason"] = "First achievement and last played date"
+        if not estimate and records:
+            item["reason"] = "Heronite sessions"
+        add_estimate(item, estimate, records, start)
+        yield item
+
+
+def lutris(logs):
+    root = DATA / "lutris"
+    with closing(sqlite3.connect((root / "pga.db").as_uri() + "?mode=ro", uri=True)) as db:
+        for num, name, slug, hours, installed, last in db.execute("""
+            SELECT id, name, slug, playtime, installed_at, lastplayed FROM games
+            WHERE playtime > 0 AND coalesce(runner,'') != 'steam'
+        """):
+            total = seconds(hours, 3600)
+            if not total:
+                continue
+            covers = [root / "coverart" / (slug + ext) for ext in (".jpg", ".png", ".webp")
+                      if slug and Path(slug).name == slug]
+            key = f"lutris_{num}"
+            item = game("Lutris", key, name.lstrip("✦ "), total, covers, day(installed), day(last))
+            item["reason"] = "Installation and last played date"
+            add_estimate(item, total, logs[key], item["first"])
+            yield item
+
+
+def steam_catalog(root, wanted):
+    """Read the entry index and string table in each v42 Steam cache shard."""
+    catalog = {}
+    for path in (root / "appcache/appinfo").glob("appinfo_*.vdf"):
+        try:
+            blob = path.read_bytes()
+            header = struct.unpack_from("<11I", blob)
+            if header[0] != 0x0756442A or header[5] != header[4] * 80:
+                continue
+            base = 44 + header[5] + header[7]
+            if base > len(blob):
+                continue
+            keys = blob[44 + header[5]:base].split(b"\0")
+            tags = {key: b"\x01" + struct.pack("<I", keys.index(key))
+                    for key in (b"name", b"type") if key in keys}
+            for i in range(header[4]):
+                app, offset, size = struct.unpack_from("<III", blob, 44 + i * 80)
+                if str(app) not in wanted:
+                    continue
+                raw = blob[base + offset + 20:base + offset + size]
+                fields = {key: raw.partition(tag)[2].partition(b"\0")[0].decode(errors="replace")
+                          for key, tag in tags.items()}
+                catalog[str(app)] = (fields.get(b"name"), (fields.get(b"type") or "").lower())
+        except (OSError, struct.error):
+            continue
+    for path in (root / "steamapps").glob("appmanifest_*.acf"):
+        app = path.stem.split("_")[-1]
+        if app in wanted and app not in catalog:
+            try:
+                with path.open(encoding="utf-8") as f:
+                    catalog[app] = (vdf.load(f)["AppState"]["name"], "")
+            except (OSError, SyntaxError, ValueError, KeyError):
+                continue
+    return catalog
+
+
+EVENT = re.compile(r"^\[(.*?)\] (?:AppID (\d+) adding PID|Remove (\d+) from running list|Client version:)")
+
+
+def sessions(root):
+    active, folders, logs = {}, {}, defaultdict(set)
+    for filename in ("gameprocess_log.previous.txt", "gameprocess_log.txt"):
+        path = root / "logs" / filename
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8", errors="replace") as log:
+            for line in log:
+                match = EVENT.match(line)
+                if not match:
+                    continue
+                try:
+                    stamp = datetime.fromisoformat(match[1])
+                except ValueError:
+                    continue
+                key = match[2] or match[3]
+                if not key:
+                    active.clear()
+                elif match[2]:
+                    active.setdefault(key, stamp)
+                    names = re.findall(r"/steamapps/common/([^/\"']{1,120})/", line, re.I)
+                    if names and not names[-1].startswith(("Proton", "SteamLinuxRuntime")):
+                        folders.setdefault(key, names[-1])
+                elif key in active:
+                    start = active.pop(key)
+                    if stamp > start:
+                        logs[key].add((start, int((stamp - start).total_seconds())))
+    return logs, folders
+
+
+def steam_awards(root, account, key):
+    stats = root / "appcache/stats"
+    path = stats / f"UserGameStats_{account}_{key}.bin"
+    if not path.exists():
+        return []
+    result = []
+    try:
+        data = vdf.binary_loads(path.read_bytes())["cache"]
+        schema = stats / f"UserGameStatsSchema_{key}.bin"
+        labels = vdf.binary_loads(schema.read_bytes())[key]["stats"] if schema.exists() else {}
+        for group, info in data.items():
+            if not isinstance(info, dict):
+                continue
+            bits = labels.get(group, {}).get("bits", {})
+            for bit, value in info.get("AchievementTimes", {}).items():
+                stamp = local(value)
+                if stamp:
+                    field = bits.get(bit, {})
+                    names = field.get("display", {}).get("name", {})
+                    if not isinstance(names, dict):
+                        names = {}
+                    label = names.get("english") or field.get("name")
+                    result.append([stamp.isoformat(), label or f"Achievement {group}.{bit}", None])
+    except (OSError, ValueError, KeyError, SyntaxError, struct.error, AttributeError):
+        warn(f"Could not read all achievements for Steam #{key}.")
+    return sorted(result)
+
+
+def parse_replay(path, account):
+    """Keep recap statistics and the account ID used to match the local profile."""
+    raw = path.read_text(encoding="utf-8")
+    payload = json.JSONDecoder().raw_decode(raw[raw.index('{"route":'):])[0]
+    queries = json.loads(payload["renderContext"]["queryData"])["queries"]
+    entries = [q["state"]["data"] for q in queries if isinstance(q["state"].get("data"), dict)]
+    data = next(e for e in entries if "previous_year_summary" in e and "stats" in e)
+    stats = data["stats"]
+    if str(stats["account_id"]) != account:
+        raise ValueError("Replay belongs to a different Steam account.")
+    year, play = str(int(stats["year"])), stats["playtime_stats"]
+    names = {}
+    for e in entries:
+        if e.get("_t") == 10:
+            for key, value in e["v"]:
+                if isinstance(value, dict) and value.get("info", {}).get("name"):
+                    names[key] = value["info"]["name"]
+    labels = next((e for e in entries if e.get("19") == "Action" or "1680" in e), {})
+    tags = [[labels.get(str(t["tag_id"]), str(t["tag_id"])), round(t["tag_weight"], 2)]
+            for t in play["tag_stats"]["stats"]]
+    completed = next((e["games"] for e in entries if "total_sets" in e), [])
+    games = {}
+    for g in play["game_summary"]:
+        key = g["appid"]
+        games[str(key)] = dict(title=names.get(key), first=day(g["rtime_first_played_lifetime"]),
+                               release=day(g.get("rtime_release_date")), demo=g["demo"],
+                               new=g["new_this_year"], months={}, counts={}, marks=[])
+    for g in completed:
+        if str(g["appid"]) in games:
+            games[str(g["appid"])]["complete"] = day(g["rtime_last_completed"])
+    # The top-level games list only has the top ten; months also include demos.
+    for row in play["months"]:
+        month = datetime.fromtimestamp(row["rtime_month"], timezone.utc).strftime("%Y-%m")
+        for g in row["appid"]:
+            item = games[str(g["appid"])]
+            item["months"][month] = g["stats"]["total_playtime_seconds"]
+            item["counts"][month] = g["stats"]["total_sessions"]
+            if stamp := day(g.get("rtime_first_played")):
+                item["marks"].append(stamp)
+    totals = play["total_stats"]
+    for field, counter in [("months", "total_playtime_seconds"), ("counts", "total_sessions")]:
+        if sum(sum(g[field].values()) for g in games.values()) != totals[counter]:
+            raise ValueError("Incomplete monthly breakdown in Steam Replay.")
+    streak = play["playtime_streak"]
+    return dict(year=year, account=account, games=games, totals=totals, awards=play["summary_stats"],
+                previous=data["previous_year_summary"], tags=tags, social=play["by_numbers"],
+                streak=streak["longest_consecutive_days"], start=day(streak["rtime_start"]),
+                streakGames=[str(g["appid"]) for g in streak["streak_games"]])
+
+
+def steam(replay_file):
+    root = DATA / "Steam"
+    profiles = [p for p in root.glob("userdata/*/config/localconfig.vdf") if p.parents[1].name != "0"]
+    if not profiles:
+        raise FileNotFoundError("no local Steam profile")
+    if len(profiles) > 1:
+        warn("Multiple Steam profiles: using the most recent and skipping shared session logs.")
+    profile = max(profiles, key=lambda p: p.stat().st_mtime)
+    account = profile.parents[1].name
+    with profile.open(encoding="utf-8") as f:
+        apps = vdf.load(f)["UserLocalConfigStore"]["Software"]["Valve"]["Steam"]["apps"]
+    if replay_file:
+        try:
+            parsed = parse_replay(replay_file, account)
+        except (KeyError, ValueError, TypeError, StopIteration, OSError) as exc:
+            raise SystemExit(f"Cannot import this Steam Replay HTML (unsupported format or invalid data): {exc}") from exc
+        write_private(RESOURCES / f"replay-{parsed['year']}.json", json.dumps(parsed, ensure_ascii=False))
+    replays = {}
+    for path in RESOURCES.glob("replay-????.json"):
+        doc = read_json(path)
+        if doc.get("account") == account:
+            doc.pop("account")
+            replays[doc["year"]] = doc
+    played = {key for key, row in apps.items() if key.isdecimal() and 0 < int(key) < 2**31
+              and seconds(row.get("Playtime"), 60)}
+    for doc in replays.values():
+        played.update(doc["games"])
+    catalog = steam_catalog(root, played)
+    logs, folders = sessions(root) if len(profiles) == 1 else ({}, {})
+    rows = []
+    for key in sorted(played):
+        name, kind = catalog.get(key, (None, ""))
+        if kind in {"application", "tool", "music", "video", "dlc", "config"}:
+            continue
+        art = root / "appcache/librarycache" / key
+        covers = [art / "library_600x900.jpg", *art.glob("*/library_capsule.jpg")]
+        row = apps.get(key, {})
+        total = seconds(row.get("Playtime"), 60)
+        item = game("Steam", key, name or folders.get(key) or f"Steam #{key}", total, covers,
+                    last=day(row.get("LastPlayed")))
+        item["awards"] = steam_awards(root, account, key)
+        item["replay"] = []
+        item["new"] = []
+        item["reason"] = "Local Steam log"
+        entries = sorted(logs.get(key, []))
+        item["logs"] = [[t.isoformat(), s] for t, s in entries]
+        for year, doc in replays.items():
+            summary = doc["games"].get(key)
+            if not summary:
+                continue
+            item["replay"].append(year)
+            item["title"] = summary["title"] or item["title"]
+            item["months"].update(summary["months"])
+            item["counts"].update(summary["counts"])
+            item["years"][year] = sum(summary["months"].values())
+            item["marks"].extend(summary["marks"])
+            item["first"] = summary["first"]
+            item["release"] = summary["release"]
+            item["demo"] = summary["demo"]
+            if summary["new"]:
+                item["new"].append(year)
+            if summary.get("complete"):
+                item["complete"] = summary["complete"]
+        # Keep overlapping sessions for the calendar only. Replay 2026 ends Dec 14 UTC.
+        extra = [(t, s) for t, s in entries if str(t.year) not in item["replay"]
+                 or (t.year == 2026 and t.astimezone(timezone.utc).date() >= date(2026, 12, 15))]
+        official = item["years"].total()
+        item["total"] = max(total, official)
+        log_months(item, extra, item["total"] - official)
+        rows.append(item)
+    for doc in replays.values():
+        doc.pop("games")
+    return rows, replays
+
+
+def duration(t):
+    hours, mins = divmod(round(t / 60), 60)
+    return f"{hours} h {mins:02} min"
+
+
+def desktop():
+    try:
+        folder = subprocess.check_output(["xdg-user-dir", "DESKTOP"], text=True).strip()
+        if folder:
+            return Path(folder)
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return HOME / "Desktop"
+
+
+def write_private(target, contents):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        raise SystemExit(f"Unsafe output path: {target}")
+    if target.exists() and target.name == OUTPUT:
+        with target.open("rb") as f:
+            if MARKER.encode() not in f.read(160):
+                raise SystemExit(f"Refusing to overwrite an unrelated file: {target}. Use --dest DIR.")
+    with tempfile.NamedTemporaryFile(dir=target.parent, mode="w", encoding="utf-8", delete=False) as f:
+        temp = Path(f.name)
+        try:
+            f.write(contents)
+            f.close()
+            os.replace(temp, target)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dest", type=Path, metavar="DIR", help="Output folder (default: Desktop)")
+    parser.add_argument("--open", action="store_true", help="Open the report in your browser")
+    parser.add_argument("--import-replay", type=Path, metavar="HTML", help="Import a saved Steam Replay page")
+    args = parser.parse_args()
+    games, missing, replays = [], [], {}
+    year = str(date.today().year)
+    logs, trophies = imports()
+    for name in ("Steam", "Heroic", "Lutris"):
+        if name == "Lutris" and not (DATA / "lutris/pga.db").is_file():
+            continue
+        if name == "Steam" and not args.import_replay and not (DATA / "Steam/userdata").is_dir():
+            continue
+        try:
+            if name == "Steam":
+                rows, replays = steam(args.import_replay)
+            elif name == "Heroic":
+                rows = list(heroic(logs, trophies))
+            else:
+                rows = list(lutris(logs))
+        except (OSError, ValueError, KeyError, TypeError, SyntaxError, sqlite3.Error) as error:
+            if args.import_replay and name == "Steam":
+                raise SystemExit(f"Steam: {error}") from error
+            warn(f"{name}: {error}")
+            missing.append(name)
+            continue
+        games.extend(rows)
+        total = sum(row["total"] for row in rows)
+        current = sum(row["years"].get(year, 0) for row in rows)
+        print(f"{name:7}  All time: {duration(total):>14} ({len(rows)} titles)  ·  {year} estimate: {duration(current)}")
+    if not games:
+        raise SystemExit("No playtime found. Any existing report was left untouched.")
+    data = dict(games=games, year=year, missing=missing, replay=replays, date=date.today().isoformat())
+    encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    target = (args.dest or desktop()).expanduser().absolute() / OUTPUT
+    html = Path(__file__).resolve().with_name("wrapped.html").read_text(encoding="utf-8")
+    write_private(target, "<!doctype html>\n" + MARKER + "\n" + html.replace("__DATA__", encoded))
+    print(target)
+    if args.open:
+        webbrowser.open(target.as_uri())
+
+
+if __name__ == "__main__":
+    main()
