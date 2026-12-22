@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+import csv
 from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
@@ -317,6 +318,21 @@ def steam_awards(root, account, key):
     return sorted(result)
 
 
+def replay_systems(entry):
+    """Normalize monthly shares; don't assign unknown systems to Windows."""
+    stats = entry["stats"]
+    ratios = entry.get("relative_game_stats") or stats
+    keys = ("linux", "windows", "macos", "deck", "vr", "steam_machine")
+    weights = [ratios.get(k + "_playtime_percentagex100", 0) for k in keys]
+    if not sum(weights):
+        weights = [bool(stats.get(k + "_sessions")) for k in keys]
+        if sum(weights) != 1:
+            return [0, 0]
+    scale = stats["total_playtime_seconds"] / sum(weights)
+    linux = round(scale * weights[0])
+    return [linux, round(scale * sum(weights[:2])) - linux]
+
+
 def parse_replay(path, account):
     """Keep recap statistics and the account ID used to match the local profile."""
     raw = path.read_text(encoding="utf-8")
@@ -343,7 +359,7 @@ def parse_replay(path, account):
         key = g["appid"]
         games[str(key)] = dict(title=names.get(key), first=day(g["rtime_first_played_lifetime"]),
                                release=day(g.get("rtime_release_date")), demo=g["demo"],
-                               new=g["new_this_year"], months={}, counts={}, marks=[])
+                               new=g["new_this_year"], months={}, counts={}, marks=[], systems={})
     for g in completed:
         if str(g["appid"]) in games:
             games[str(g["appid"])]["complete"] = day(g["rtime_last_completed"])
@@ -353,6 +369,7 @@ def parse_replay(path, account):
         for g in row["appid"]:
             item = games[str(g["appid"])]
             item["months"][month] = g["stats"]["total_playtime_seconds"]
+            item["systems"][month] = replay_systems(g)
             item["counts"][month] = g["stats"]["total_sessions"]
             if stamp := day(g.get("rtime_first_played")):
                 item["marks"].append(stamp)
@@ -409,6 +426,7 @@ def steam(replay_file):
                     last=day(row.get("LastPlayed")))
         item["awards"] = steam_awards(root, account, key)
         item["replay"] = []
+        item["systems"] = {}
         item["new"] = []
         item["reason"] = "Local Steam log"
         entries = sorted(logs.get(key, []))
@@ -420,6 +438,7 @@ def steam(replay_file):
             item["replay"].append(year)
             item["title"] = summary["title"] or item["title"]
             item["months"].update(summary["months"])
+            item["systems"].update(summary.get("systems", {}))
             item["counts"].update(summary["counts"])
             item["years"][year] = sum(summary["months"].values())
             item["marks"].extend(summary["marks"])
@@ -440,6 +459,34 @@ def steam(replay_file):
     for doc in replays.values():
         doc.pop("games")
     return rows, replays
+
+
+def valorant(path, cover=None):
+    """Import match stats only. Ignore account fields and match identifiers."""
+    matches = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for n, row in enumerate(csv.DictReader(f), 2):
+            stamp = local(row["date"])
+            seconds = int(row["seconds"])
+            scores = {key: int(row[key]) for key in ("kills", "deaths", "assists")}
+            if (not stamp or stamp in matches or not 0 < seconds <= 86400
+                    or min(scores.values()) < 0 or row["result"] not in {"victory", "defeat", "tied"}):
+                raise ValueError(f"Invalid or duplicate match on line {n}")
+            labels = {key: (row.get(key) or "").strip() or "Unknown" for key in ("agent", "map", "rank")}
+            matches[stamp] = dict(date=stamp.isoformat(), seconds=seconds, result=row["result"],
+                                  **scores, **labels)
+    if not matches:
+        raise ValueError("No matches found")
+    dates = sorted(matches)
+    records = [(t, matches[t]["seconds"]) for t in dates]
+    total = sum(s for t, s in records)
+    item = game("Riot", "valorant", "VALORANT", total, [cover] if cover else [],
+                dates[0].date().isoformat(), dates[-1].date().isoformat())
+    item["reason"] = "Imported matches"
+    item["matches"] = [matches[t] for t in dates]
+    item["logs"] = [[t.isoformat(), s] for t, s in records]
+    log_months(item, records, total)
+    return item
 
 
 def duration(t):
@@ -480,6 +527,9 @@ def main():
     parser.add_argument("--dest", type=Path, metavar="DIR", help="Output folder (default: Desktop)")
     parser.add_argument("--open", action="store_true", help="Open the report in your browser")
     parser.add_argument("--import-replay", type=Path, metavar="HTML", help="Import a saved Steam Replay page")
+    parser.add_argument("--valorant", type=Path, metavar="CSV", help="Include a local match history")
+    parser.add_argument("--valorant-cover", type=Path, metavar="IMAGE", help="Use local game artwork")
+    parser.add_argument("--hub", action="store_true", help="Link back to index.html in the output folder")
     args = parser.parse_args()
     games, missing, replays = [], [], {}
     year = str(date.today().year)
@@ -506,12 +556,19 @@ def main():
         total = sum(row["total"] for row in rows)
         current = sum(row["years"].get(year, 0) for row in rows)
         print(f"{name:7}  All time: {duration(total):>14} ({len(rows)} titles)  ·  {year} estimate: {duration(current)}")
+    if args.valorant:
+        try:
+            games.append(valorant(args.valorant, args.valorant_cover))
+        except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
+            parser.error(f"VALORANT: {exc}")
     if not games:
         raise SystemExit("No playtime found. Any existing report was left untouched.")
     data = dict(games=games, year=year, missing=missing, replay=replays, date=date.today().isoformat())
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     target = (args.dest or desktop()).expanduser().absolute() / OUTPUT
     html = Path(__file__).resolve().with_name("wrapped.html").read_text(encoding="utf-8")
+    if args.hub:
+        html = html.replace("<!-- HUB -->", '<a class="link" href="index.html">← Wrapped Hub</a>')
     write_private(target, "<!doctype html>\n" + MARKER + "\n" + html.replace("__DATA__", encoded))
     print(target)
     if args.open:

@@ -2,15 +2,15 @@
 
 **English** · [Español](README.es.md)
 
-How much of your gaming year happened outside Steam? Wrapped Games brings **Steam, Heroic, Lutris and Heronite** together in one offline HTML report for Linux.
+How much of your gaming year happened outside Steam? Wrapped Games brings **Steam, Heroic, Lutris, Heronite and optional VALORANT match history** together in one offline HTML report for Linux.
 
 ![2026 overview with The Witcher 3, Celeste and Dungeons & Degenerate Gamblers on the podium](docs/cover.jpg)
 
-The screenshots use my own 2026 history. **139 h 25 min** of my estimated **465 h 15 min** came from outside Steam. I excluded five troubleshooting sessions from the example. The public generator reads your own records without any personal exclusions.
+The original overview shows my 2026 launcher history before adding VALORANT. **139 h 25 min** of my estimated **465 h 15 min** came from outside Steam. I excluded five troubleshooting sessions from that example. The public generator reads your own records without any personal exclusions.
 
 ## Quick start
 
-You need Linux, Python 3.11 or newer with `venv`, and playtime recorded by at least one supported launcher. The interface is in English.
+You need Linux, Python 3.11 or newer with `venv`, and playtime from a supported launcher or a VALORANT CSV. The interface is in English.
 
 ```bash
 git clone https://github.com/Mucca03/wrapped-games.git
@@ -27,6 +27,9 @@ The command writes **`Wrapped - Games.html`** to your desktop. Keep `wrapped-gam
 | `--open` | Opens the finished report in your default browser. |
 | `--dest DIR` | Chooses an output directory. Defaults to the XDG desktop, then `~/Desktop`. |
 | `--import-replay HTML` | Imports a matching Steam Replay page saved on your computer. Optional. |
+| `--valorant CSV` | Adds the matches in a local CSV on this run. |
+| `--valorant-cover IMAGE` | Uses a local cover for VALORANT. |
+| `--hub` | Adds a link back to `index.html`. Use with `--dest ~/Wrapped` for [Wrapped Hub](https://github.com/Mucca03/wrapped-hub). |
 
 ## Take a tour
 
@@ -36,6 +39,9 @@ The command writes **`Wrapped - Games.html`** to your desktop. Keep `wrapped-gam
 - Select a **month** to see which games filled it. Open a colored **day** for sessions, installs and achievement unlocks in local time.
 - Explore start times, weekdays, streaks and the longest recorded session in **Habits**.
 - In **Story mode**, use the arrow keys or swipe between chapters. **Share card** exports a 1080 × 1920 PNG for the whole report or one library.
+- **Stories** groups related titles by common prefixes and highlights matches and operating systems when data is available. Series matches are estimates.
+
+![Linux, VALORANT and Mafia series cards](docs/game-cards.jpg)
 
 ## Screenshots
 
@@ -85,6 +91,26 @@ Save your Steam Replay page as an **HTML file** containing its embedded data. Us
 The importer was tested with **Steam Replay 2026**. It checks the account and monthly totals, then caches the account ID and recap statistics under `~/.local/share/wrapped-games/replay-2026.json`. Subsequent runs use that cache. Remove the file to go back to local Steam data only.
 
 For titles covered by the 2026 Replay, local sessions through December 14 UTC still inform the calendar without adding their time twice. Later sessions and other titles can add time. With multiple Steam profiles, the most recently modified profile is selected and shared process logs are skipped. Steam can change the page format; the report also works without a Replay.
+
+**Platforms** shows estimated Linux and Windows time for games with system shares in Replay. Import your saved page again if you built your cache with an older version. Unattributed time stays out of the breakdown.
+
+### Optional: VALORANT matches
+
+![Match totals, peak rank, favorite agent, kills and winning streak](docs/valorant.jpg)
+
+Prepare a UTF-8 CSV with one row per match. This is a local import. It requires no Riot login and does not sync with your account.
+
+```csv
+date,seconds,agent,map,rank,result,kills,deaths,assists
+2025-04-18T20:15:00,1930,Sage,Ascent,Gold 2,victory,18,12,7
+2025-04-19T21:00:00,1575,Sova,Haven,,defeat,10,15,4
+```
+
+Use unique ISO start times, whole seconds (1–86400), nonnegative scores and `victory`, `defeat` or `tied`. Rank is optional; use English names for peak rank. Extra columns are ignored. Keep account names out of the displayed fields. Include the CSV each time you regenerate:
+
+```bash
+.venv/bin/python wrapped-games --valorant ~/Downloads/matches.csv --dest ~/Wrapped --hub
+```
 
 ## Privacy and development
 

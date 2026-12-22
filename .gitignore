@@ -4,6 +4,11 @@ __pycache__/
 *.html
 !wrapped.html
 *.json
+*.csv
+*.zip
+*.webp
+*.jpg
+!docs/*.jpg
 *.vdf
 *.acf
 *.bin

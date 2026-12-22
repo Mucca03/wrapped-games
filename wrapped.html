@@ -1341,6 +1341,7 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <div class="wrap">
+      <!-- HUB -->
       <header>
         <button class="brand" data-page="Overview" aria-label="Wrapped Games · Home"></button>
         <label class="pick" id="period"></label>
@@ -1398,8 +1399,8 @@
       };
       const icon = (k) =>
         `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`;
-      const colors = { Steam: "#b69bff", Heroic: "#ff90b8", Lutris: "#63e6d4" },
-        sources = Object.keys(colors),
+      const colors = { Steam: "#b69bff", Heroic: "#ff90b8", Lutris: "#63e6d4", Riot: "#98fa94" },
+        sources = Object.keys(colors).filter((s) => data.games.some((g) => g.source === s)),
         lime = "#d4ff64";
       const months =
         "January February March April May June July August September October November December".split(
@@ -1448,6 +1449,7 @@
         "Achievements",
         "Stories",
         "Platforms",
+        ...(sources.includes("Riot") ? ["VALORANT"] : []),
         "Sources",
         "Share card",
       ];
@@ -1539,6 +1541,41 @@
               : `Your top ${items.length} on ${source} took up ${share} of your playtime across all libraries.`;
           return [{ name: source, title, text, items }];
         });
+        const families = new Map();
+        for (const g of rank) {
+          const name = g.title.split(/:| [–—-] | (?:[IVX]+|\d+)\b/)[0].trim();
+          if (!families.has(name)) families.set(name, []);
+          families.get(name).push(g);
+        }
+        for (const [name, games] of families) {
+          if (name.length < 3 || games.length < 2) continue;
+          const items = games.slice(0, 3);
+          series.push({
+            name: `Series · ${name}`,
+            title: `${games.length} games, one series`,
+            text: `Most played: ${items[0].title}.`,
+            items, games,
+          });
+        }
+        const matches = season();
+        if (matches) {
+          const { rows, agents, record, streak, peak } = matches;
+          const items = list.filter((g) => g.matches);
+          for (const [name, title, text] of [
+            ["Main agent", agents[0][0], `${agents[0][1]} of ${rows.length} matches`],
+            ["Personal best", `${record.kills} kills`, `${record.agent} on ${record.map}`],
+            ["Win streak", `${streak} wins in a row`, `${matches.wins} victories in ${rows.length} matches`],
+            ["Peak rank", peak, `${rows.length} matches · ${matches.kda} K / D / A`],
+          ]) series.push({ name, title, text, items, competitive: matches });
+        }
+        for (const [i, name] of ["Linux", "Windows"].entries()) {
+          const games = systemGames(i);
+          if (games.length) series.push({
+            name, title: `${time(sum(games, (g) => g.s))} on ${name}`,
+            text: `Steam Replay · ${games.length} titles · top ${Math.min(3, games.length)} shown`,
+            items: games.slice(0, 3), games, system: true,
+          });
+        }
         days = new Map();
         awards = [];
         logs = [];
@@ -1900,14 +1937,15 @@
           heading(
             "Stories · " + (year || "all time"),
             "Library highlights",
-            "Your favorites from each launcher, ready to share.",
+            "Favorites by launcher, possible series based on shared titles and highlights from your imports.",
           ) +
           series
             .map((a, i) => {
-              const s = sum(a.items, (g) => g.s),
-                n = sum(a.items, trophyCount);
+              const group = a.games || a.items,
+                s = sum(group, (g) => g.s),
+                n = a.system ? 0 : sum(group, trophyCount);
               return `<section class="feature ${i % 2 ? "" : "crime"}">${waves()}<div><p class="over">${safe(a.name)} · ${year || "All time"}</p>
-   <h2>${safe(a.title)}</h2><p>${safe(a.text)}</p><p class="note" style="margin-top:.8rem">${time(s)} estimated · ${countLabel(a.items.length, "title")}${n ? " · " + countLabel(n, "dated achievement") : ""}</p>
+   <h2>${safe(a.title)}</h2><p>${safe(a.text)}</p><p class="note" style="margin-top:.8rem">${time(s)} estimated · ${countLabel(group.length, "title")}${n ? " · " + countLabel(n, "dated achievement") : ""}</p>
    <button class="link" data-card="${safe(a.name)}">Create card ${icon("share")}</button></div>${art(a.items)}</section>`;
             })
             .join("") +
@@ -2022,6 +2060,63 @@
        .join(""),
  )}</div></div>`;
       }
+      function season() {
+        const rows = data.games.find((g) => g.matches)?.matches.filter((r) => inPeriod(r.date));
+        if (!rows?.length) return null;
+        const tally = (key) => {
+          const counts = new Map();
+          for (const row of rows) counts.set(row[key], (counts.get(row[key]) || 0) + 1);
+          return [...counts].sort((a, b) => b[1] - a[1]);
+        };
+        const tiers = ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"];
+        const level = (rank) => tiers.indexOf(rank.split(" ")[0]) * 4 + Number(rank.match(/[123]$/)?.[0] || 0);
+        let run = 0, streak = 0, wins = 0, record = rows[0], peak = rows[0].rank;
+        for (const r of rows) {
+          if (r.result === "victory") { run++; wins++; } else run = 0;
+          streak = Math.max(streak, run);
+          if (r.kills > record.kills) record = r;
+          if (level(r.rank) > level(peak)) peak = r.rank;
+        }
+        const kda = ["kills", "deaths", "assists"].map((key) => num(sum(rows, (r) => r[key]))).join(" / ");
+        return { rows, agents: tally("agent"), maps: tally("map"), record, streak, wins, peak, kda };
+      }
+      function competitive() {
+        const s = season();
+        if (!s) return empty("No imported matches started in this period.");
+        const { rows, agents, maps, wins, record, streak, peak, kda } = s;
+        const leaders = (title, group, color) => box(title, group.slice(0, 5).map(([label, n]) =>
+          `<div class="event"><span class="words"><strong>${safe(label)}</strong>${track(n, group[0][1], color)}</span>${num(n)} matches</div>`).join(""));
+        const moment = (label, value, note) => `<section class="box"><p class="over">${label}</p>
+          <h2 class="num">${safe(value)}</h2><p>${safe(note)}</p>
+          <button class="link" data-card="${label}">Create card ${icon("share")}</button></section>`;
+        return heading("VALORANT · " + (year || "All time"), `${num(rows.length)} matches. ${num(wins)} wins.`,
+          `${percent(wins, rows.length)} win rate · ${kda} K / D / A · Imported matches only`) +
+          `<div class="metrics">${moment("Peak rank",peak,"Highest rank in a match")}
+           ${moment("Main agent",agents[0][0],`${agents[0][1]} matches`)}
+           ${moment("Personal best",`${record.kills} kills`,`${record.agent} on ${record.map}`)}
+           ${moment("Win streak",`${streak} wins`,"Longest winning run")}</div>
+           <div class="cols">${leaders("Agents",agents,colors.Riot)}${leaders("Maps",maps,colors.Steam)}</div>` +
+          box("Match history", [...rows].reverse().map((r) =>
+            `<button class="event" data-day="${r.date.slice(0,10)}"><span class="words"><strong>${safe(r.agent)} · ${safe(r.map)}</strong>
+            <small>${pretty(r.date.slice(0,10),true)} · ${safe(r.rank)} · ${time(r.seconds)}</small></span>
+            <span class="right">${r.kills} / ${r.deaths} / ${r.assists}<small>${safe(r.result)}</small></span></button>`).join(""));
+      }
+      function systemGames(index) {
+        return list.filter((g) => g.systems).map((g) => ({
+          ...g, s: sum(Object.entries(g.systems), ([m, seconds]) => inPeriod(m) ? seconds[index] : 0)
+        })).filter((g) => g.s).sort(byTime);
+      }
+      function systemPanel() {
+        const panels = ["Linux", "Windows"].map((name, i) => {
+          const games = systemGames(i);
+          if (!games.length) return "";
+          const seconds = sum(games, (g) => g.s);
+          return box(`${name} · ${time(seconds)}`, `<p class="note">Steam Replay estimates · known system shares only</p>` +
+            games.slice(0, 5).map((g, j) => gameRow(g, j, seconds)).join("") +
+            `<button class="link" data-card="${name}">Create card ${icon("share")}</button>`);
+        });
+        return panels.some(Boolean) ? `<div class="cols">${panels.join("")}</div>` : "";
+      }
       function platforms() {
         const outside = sum(
           stats.filter((a) => a.source !== "Steam"),
@@ -2031,8 +2126,8 @@
           heading(
             "Platforms · " + (year || "all time"),
             `${time(outside)} outside Steam`,
-            `Heroic, Heronite and Lutris account for ${percent(outside, total)} of your time. Matching titles are grouped in the ranking.`,
-          ) +
+            `Other libraries account for ${percent(outside, total)} of your time. Matching titles are grouped in the ranking.`,
+          ) + systemPanel() +
           `<div class="track" style="min-height:1.15rem">${stats.map((a) => `<i style="--c:${colors[a.source]};width:${(100 * a.s) / (total || 1)}%"></i>`).join("")}</div>
  <div class="three">${stats.map((a) => `<section class="box"><p>${key(a.source)} · ${safe(percent(a.s, total))}</p><p class="num">${time(a.s)}</p><p class="note">${a.rows.length} titles with playtime · ${a.awards ? a.awards + " dated achievements" : "no achievement data"}${a.count ? " · " + a.count + " recorded sessions" : ""}</p>${a.rows[0] ? gameRow(a.rows[0], -1, a.s, "Your number one") : ""}<button data-library="${a.source}" class="link">View library ${icon("right")}</button></section>`).join("")}</div>${steamPanel()}`
         );
@@ -2054,7 +2149,7 @@
             `Generated on ${pretty(data.date, true)}. The report runs offline and contains your private history. Share a card to show just the highlights.`,
           ) +
           (data.missing.length ? box("Unavailable sources", safe(data.missing.join(", "))) : "") +
-          `<div class="cols"><div class="stack">${box("Steam", `<p>${official ? `Your imported Replay contributes ${time(official.totals.total_playtime_seconds)} and ${official.totals.total_sessions} sessions${year === "2026" ? " through December 14 UTC" : ""}. Local records add other titles and later sessions. Overlapping Replay time is counted once.` : "All-time totals use Steam account counters. Without Replay, annual totals use completed local sessions."}</p><p class="note">Calendar dates come from Replay and local files. Gaps in session logs can affect streaks. Achievements use unlock dates. Demos count as titles.</p>`)}
+          `<div class="cols"><div class="stack">${sources.includes("Riot") ? box("VALORANT", "<p>Match statistics use local start dates. Playtime is split across months. A draw or loss ends a winning streak. Only rows from your CSV count.</p>") : ""}${box("Steam", `<p>${official ? `Your imported Replay contributes ${time(official.totals.total_playtime_seconds)} and ${official.totals.total_sessions} sessions${year === "2026" ? " through December 14 UTC" : ""}. Local records add other titles and later sessions. Overlapping Replay time is counted once.` : "All-time totals use Steam account counters. Without Replay, annual totals use completed local sessions."}</p><p class="note">Calendar dates come from Replay and local files. Gaps in session logs can affect streaks. Achievements use unlock dates. Demos count as titles.</p>`)}
  ${box("Heroic + Heronite", `<p>For each Epic or GOG game we take the larger lifetime counter. Heroic time goes into a year or month when both dates fall within it. If the first play is missing, a dated achievement in the same month as the last play can supply an estimate.</p><p class="note">Heronite session time overlaps with launcher counters. We use the larger amount, never their sum.</p>`)}
  ${box("Lutris", `<p>The installation date and last played date give a rough window. Reinstalls and imported playtime can make it inaccurate.</p><p class="note">Games spanning several months only contribute measured sessions to the monthly charts. Heronite sessions are part of the Lutris total.</p>`)}</div>
  <div class="stack">${year ? box("Adjustments for " + year, `<p class="note">Select a game if you played all its hours in ${year}. Selections reset on reload or year change.</p>${candidates.map((g) => `<label class="check"><input type="checkbox" data-adjust="${g.i}" ${adjust.has(g.i) ? "checked" : ""}>${safe(g.title)} · ${time(g.total)}</label>`).join("")}<p class="color" role="status">Total: ${time(total)}</p>`) : ""}
@@ -2203,13 +2298,32 @@
         image(1, 272, 570, 265, -0.21);
         image(2, 808, 570, 265, 0.21);
         image(0, 540, 559, 335, -0.075);
-        text(time(arc ? sum(items, (g) => g.s) : total), 65, 962, 106, accent, 595, 870);
-        text("ESTIMATED PLAYTIME", 70, 1019, 33, dim);
-        text((arc ? items.length : rank.length) + " titles", 712, 917, 58, ink, 310);
-        const wins = arc ? sum(items, trophyCount) : awards.length;
-        text(wins ? num(wins) + " achievements" : "Playtime", 712, 989, 49, ink, 310);
-        text(arc ? "TOP GAMES" : `TOP ${items.length}`, 70, 1137, 38, accent);
-        items.forEach((g, i) => {
+        const group = arc?.games || items;
+        const matches = arc?.competitive;
+        text(time(arc ? sum(group, (g) => g.s) : total), 65, 962, 106, accent, 595, 870);
+        text(matches ? "VALORANT · PLAYTIME" : "ESTIMATED PLAYTIME", 70, 1019, 33, dim);
+        if (matches) {
+          text(countLabel(matches.rows.length, "match", "matches"), 712, 917, 58, ink, 310);
+          text(`${percent(matches.wins, matches.rows.length)} wins`, 712, 989, 49, ink, 310);
+          text("MATCH HIGHLIGHTS", 70, 1137, 38, accent);
+          const rows = [
+            ["Main agent", matches.agents[0][0]],
+            ["Most played map", matches.maps[0][0]],
+            ["K / D / A at peak kills", [matches.record.kills, matches.record.deaths, matches.record.assists].join(" / ")],
+          ];
+          rows.forEach(([label, value], i) => {
+            const y = 1228 + i * 116;
+            rect(63, y - 67, 952, 102, 23, "#ffffff0d");
+            text(label, 89, y, 41, dim, 500);
+            text(value, 620, y, 46, ink, 364);
+          });
+        } else {
+          text(countLabel(arc ? group.length : rank.length, "title"), 712, 917, 58, ink, 310);
+          const wins = arc ? sum(group, trophyCount) : awards.length;
+          text(arc?.system ? "Steam Replay" : wins ? num(wins) + " achievements" : "Playtime", 712, 989, 49, ink, 310);
+          text(arc ? "TOP GAMES" : `TOP ${items.length}`, 70, 1137, 38, accent);
+        }
+        if (!matches) items.forEach((g, i) => {
           let y = 1228 + i * 116;
           rect(63, y - 67, 952, 102, 23, "#ffffff0d");
           text(pad(i + 1), 89, y, 40, accent);
@@ -2218,24 +2332,25 @@
           text(time(g.s), 776, y, 37, ink, 216, 660);
         });
         if (arc) {
-          text(arc.name, 72, 1642, 70, accent);
+          text(arc.title, 72, 1642, 70, accent);
           text(arc.text, 72, 1720, 42, ink, 940, 600);
           text("Wrapped Games", 72, 1850, 37, dim, 940, 600);
         } else {
           let x = 70;
+          const column = 940 / stats.length;
           stats.forEach(({ source, s }, i) => {
             const w = (940 * s) / (total || 1);
             if (w > 6) rect(x, 1752, w - 5, 12, 6, colors[source]);
             x += w;
             text(
               source === "Heroic" ? "Heroic + Heronite" : source,
-              70 + i * 317,
+              70 + i * column,
               1822,
               35,
               colors[source],
-              300,
+              column - 12,
             );
-            text(time(s), 70 + i * 317, 1871, 40, ink, 300);
+            text(time(s), 70 + i * column, 1871, 40, ink, column - 12);
           });
         }
         const png = canvas.toDataURL("image/png");
@@ -2258,6 +2373,7 @@
         trophies,
         stories,
         platforms,
+        ...(sources.includes("Riot") ? [competitive] : []),
         sourcesPage,
         sharePage,
       ];
@@ -2290,7 +2406,7 @@
         $(".steps").innerHTML =
           `<button class="pill" data-step="-1" ${page === 0 ? "disabled" : ""}>${icon("left")} Previous</button><span class="note">${page + 1} / ${pages.length}</span><button class="pill" data-step="1">${page === pages.length - 1 ? "Home" : "Next"} ${icon("right")}</button>`;
         document.title = `${pages[page]} · Wrapped Games ${year || "All time"}`;
-        if (page === 8) draw();
+        if (pages[page] === "Share card") draw();
         if (top) {
           main.focus({ preventScroll: true });
           window.scrollTo(0, 0);

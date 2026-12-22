@@ -33,3 +33,5 @@ SOFTWARE.
 - Game artwork, names and trademarks in the example screenshots belong to their respective owners. The MIT license covers the project code. It does not grant rights to those assets.
 
 This independent project is unaffiliated with Valve, Heroic Games Launcher, Lutris, Heronite, Epic Games or GOG.
+
+Wrapped Games was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. VALORANT and Riot Games are trademarks or registered trademarks of Riot Games, Inc.

@@ -99,6 +99,32 @@ class WrappedTests(unittest.TestCase):
         self.assertEqual(len(rows[0]["logs"]), 2)
         self.assertNotIn("account", replay["2026"])
 
+    def test_replay_systems(self):
+        split = self.app["replay_systems"]
+        row = {"stats": {"total_playtime_seconds": 900, "linux_sessions": 1}}
+        self.assertEqual(split(row), [900, 0])
+        row["stats"]["windows_sessions"] = 1
+        self.assertEqual(split(row), [0, 0])
+        row["relative_game_stats"] = {
+            "linux_playtime_percentagex100": 300,
+            "windows_playtime_percentagex100": 500,
+            "macos_playtime_percentagex100": 100,
+        }
+        self.assertEqual(split(row), [300, 500])
+
+    def test_match_allowlist_and_time(self):
+        path = self.root / "matches.csv"
+        header = "date,seconds,agent,map,result,kills,deaths,assists,player,match_id\n"
+        match = "2025-12-31T23:59:00,120,Sage,Bind,victory,12,9,4,private-name,private-id\n"
+        self.write(path, header + match)
+        result = self.app["valorant"](path)
+        self.assertEqual(result["years"], {"2025": 60, "2026": 60})
+        self.assertEqual(result["matches"][0]["rank"], "Unknown")
+        self.assertNotIn("private-", json.dumps(result))
+        self.write(path, header + match * 2)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.app["valorant"](path)
+
     def test_report_is_private_and_preserves_unrelated_files(self):
         self.write(self.config / "heroic/store/timestamp.json", {"a": {"totalPlayed": 12}})
         self.write(self.config / "heroic/store_cache/gog_library.json", {

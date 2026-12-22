@@ -2,15 +2,15 @@
 
 [English](README.md) · **Español**
 
-¿Cuánto de tu año jugaste fuera de Steam? Wrapped Games reúne **Steam, Heroic, Lutris y Heronite** en un único informe HTML para Linux que funciona sin conexión.
+¿Cuánto de tu año jugaste fuera de Steam? Wrapped Games reúne **Steam, Heroic, Lutris, Heronite y, opcionalmente, tus partidas de VALORANT** en un único informe HTML para Linux que funciona sin conexión.
 
 ![Resumen de 2026 con The Witcher 3, Celeste y Dungeons & Degenerate Gamblers en el podio](docs/cover.jpg)
 
-Las capturas muestran mi historial de 2026. De las **465 h 15 min estimadas**, **139 h 25 min** fueron fuera de Steam. Excluí cinco sesiones de pruebas del ejemplo. La versión pública lee tus propios registros sin aplicar mis exclusiones personales.
+La portada original muestra mi historial de 2026 antes de agregar VALORANT. De las **465 h 15 min estimadas**, **139 h 25 min** fueron fuera de Steam. Excluí cinco sesiones de pruebas de ese ejemplo. La versión pública lee tus propios registros sin aplicar mis exclusiones personales.
 
 ## Primeros pasos
 
-Necesitas Linux, Python 3.11 o posterior con `venv` y tiempo registrado en al menos uno de los lanzadores compatibles. La interfaz está en inglés.
+Necesitas Linux, Python 3.11 o posterior con `venv` y tiempo registrado en un lanzador compatible o un CSV de VALORANT. La interfaz está en inglés.
 
 ```bash
 git clone https://github.com/Mucca03/wrapped-games.git
@@ -27,6 +27,9 @@ El comando crea **`Wrapped - Games.html`** en tu escritorio. Mantén `wrapped-ga
 | `--open` | Abre el informe en tu navegador predeterminado. |
 | `--dest DIR` | Elige una carpeta de destino. Por defecto usa el escritorio de XDG o, en su defecto, `~/Desktop`. |
 | `--import-replay HTML` | Importa una página de Steam Replay guardada en tu equipo. Es opcional. |
+| `--valorant CSV` | Añade las partidas de un CSV local en esta ejecución. |
+| `--valorant-cover IMAGEN` | Usa una portada local para VALORANT. |
+| `--hub` | Añade un enlace de regreso a `index.html`. Combínalo con `--dest ~/Wrapped` para usar [Wrapped Hub](https://github.com/Mucca03/wrapped-hub). |
 
 ## Recorrido
 
@@ -36,6 +39,9 @@ El comando crea **`Wrapped - Games.html`** en tu escritorio. Mantén `wrapped-ga
 - Selecciona un **mes** para ver a qué jugaste. Abre un **día** de color para ver sesiones, instalaciones y logros en hora local.
 - En **Habits** encontrarás tus horarios, días favoritos, rachas y la sesión más larga registrada.
 - En **Story mode**, usa las flechas o desliza el dedo para cambiar de capítulo. **Share card** exporta un PNG de 1080 × 1920 del resumen o de una biblioteca.
+- **Stories** reúne títulos que empiezan igual y destaca partidas y sistemas operativos cuando hay datos. Las agrupaciones por saga son aproximadas.
+
+![Tarjetas de Linux, VALORANT y la saga Mafia](docs/game-cards.jpg)
 
 ## Capturas
 
@@ -85,6 +91,26 @@ Guarda tu página de Steam Replay como **archivo HTML** que conserve sus datos i
 El importador se probó con **Steam Replay 2026**. Comprueba la cuenta y los totales mensuales y guarda el identificador de cuenta y las estadísticas en `~/.local/share/wrapped-games/replay-2026.json`. Las siguientes ejecuciones reutilizan ese archivo. Elimínalo para volver a usar solo los datos locales de Steam.
 
 Para los juegos incluidos en el Replay de 2026, las sesiones locales hasta el 14 de diciembre UTC siguen aportando fechas al calendario sin duplicar el tiempo. Las sesiones posteriores y los demás juegos pueden sumar horas. Si hay varios perfiles de Steam, se elige el último modificado y se omiten los registros de procesos compartidos. Steam puede cambiar el formato de su página; el informe también funciona sin Replay.
+
+**Platforms** muestra el tiempo estimado en Linux y Windows para juegos con porcentajes por sistema en Replay. Si creaste la caché con una versión anterior, importa de nuevo la página guardada. El tiempo sin sistema identificado queda fuera del desglose.
+
+### Opcional: partidas de VALORANT
+
+![Partidas, rango máximo, agente favorito, bajas y racha de victorias](docs/valorant.jpg)
+
+Prepara un CSV en UTF-8 con una fila por partida. La importación es local. No requiere iniciar sesión en Riot ni sincroniza la cuenta.
+
+```csv
+date,seconds,agent,map,rank,result,kills,deaths,assists
+2025-04-18T20:15:00,1930,Sage,Ascent,Gold 2,victory,18,12,7
+2025-04-19T21:00:00,1575,Sova,Haven,,defeat,10,15,4
+```
+
+Usa fechas y horas de inicio únicas en formato ISO, segundos enteros (1 a 86400), puntuaciones no negativas y `victory`, `defeat` o `tied`. El rango es opcional; escríbelo en inglés para calcular el máximo. Se ignoran las columnas adicionales. Evita los nombres de cuenta en los campos visibles. Incluye el CSV cada vez que generes el informe:
+
+```bash
+.venv/bin/python wrapped-games --valorant ~/Descargas/partidas.csv --dest ~/Wrapped --hub
+```
 
 ## Privacidad y desarrollo
 
